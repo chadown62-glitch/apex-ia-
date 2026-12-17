@@ -36,3 +36,11 @@ série de qualification de la source. Cette dernière série obtient 38
 améliorations sur 144 cas positifs sans régression observée et conserve
 la référence dans les 144 cas de contrôle. Aucun gain synthétique démontré.
 [Rapport, scripts et résultats exhaustifs](benchmarks/TRANSFER_STRESS.md).
+
+### Audit des régressions fines
+
+576 configurations supplémentaires : l'exactitude globale ne suffit pas
+pour établir l'absence de régression par classe ou par exemple. Une
+comparaison sélective réduit les pertes individuelles (129 à 1) et
+supprime la baisse de rappel observée sur la nouvelle série, avec un gain
+beaucoup plus faible. [Rapport et résultats](benchmarks/CLASS_RECALL_AUDIT.md).

@@ -140,3 +140,17 @@ aussi tout le nouveau contrôle, donc l'effet marginal spécifique de la
 qualification source n'est pas isolé. Trois fichiers de résultats rejoués
 avec empreinte identique ; 12 tests R&D réussis. Aucun transfert automatique
 en production. [Rapport complet](../research/benchmarks/TRANSFER_STRESS.md).
+
+## Audit fin des régressions de rappel et des prédictions
+
+576 configurations supplémentaires sur nouvelles graines (288 positives,
+288 contrôles à étiquettes source permutées). En A, zéro régression
+agrégée pour la qualification source mais deux régressions de rappel de
+classe et 158 prédictions individuelles dégradées. En B, la comparaison
+sélective réduit les pertes individuelles de 129 à 1 et les régressions
+de rappel de 1 à 0, au prix d'une chute des gains (4 cas améliorés sur 144,
++0,0675 point moyen, contre 39 et +2,09 points). Elle ne remplit donc pas
+le critère de zéro perte individuelle. Aucun contrôle négatif n'est
+accepté par les comparaisons prudentes. Les deux études sont reproduites
+à l'identique, 17 tests R&D réussis. Aucune intégration en production.
+[Rapport complet](../research/benchmarks/CLASS_RECALL_AUDIT.md).
