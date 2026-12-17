@@ -51,3 +51,26 @@ La suite globale, PostgreSQL et l'intégration en production restent à valider.
 python -m unittest discover -s tests -p test_memory_integrity.py
 python -m unittest discover -s tests -p test_transfer_audit.py
 ```
+
+## Renforcement suivant
+
+- Le constructeur de mémoire utilisé avant persistance rejette désormais les
+  auteurs absents, probabilités non valides (y compris booléens), références
+  vides, types incohérents, provenance externe sans source, dates d'expiration
+  sans fuseau, et dépassements des tailles des champs SQL concernés.
+- Le diagnostic signale un prédécesseur dupliqué comme ambigu, sans choisir
+  arbitrairement un enregistrement selon son ordre dans l'instantané.
+  Une référence vide ne compte plus comme une preuve d'une affirmation vérifiée.
+- L'évaluation du transfert rejette aussi les identifiants attendus dupliqués,
+  les identifiants non textuels et les scores non numériques ou booléens.
+  Toutes les métriques enregistrées des six méthodes ont été recalculées sur
+  chacune des deux séries (576 cas de référence au total).
+
+Validation locale : 60 tests (19 préexistants, 41 nouveaux), tous réussis,
+et compilation Python réussie. Aucun test SQLAlchemy/PostgreSQL n'a été exécuté
+ici ; les dépendances DB ne sont pas installées. Les contrôles de construction
+sont des changements de comportement : les entrées mal formées auparavant
+tolérées sont désormais refusées. Aucune migration ni modification des permissions.
+Un verrou transactionnel ou une contrainte unique persiste comme travail à
+évaluer pour les révisions concurrentes (le contrôle applicatif seul ne
+suffit pas).

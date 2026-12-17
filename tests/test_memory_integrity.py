@@ -72,3 +72,17 @@ class TestIntegrity(TestCase):
         for _ in range(2500):
             rows.append(record(supersedes_id=rows[-1].id))
         self.assertEqual(self.codes(*rows), set())
+
+    def test_ambiguous_predecessor_order_invariant(self):
+        a = record(domain="a")
+        b = replace(a, domain="b")
+        child = record(domain="a", supersedes_id=a.id)
+        first = audit_snapshot([a, b, child], now=NOW)
+        second = audit_snapshot([b, a, child], now=NOW)
+        self.assertEqual(first, second)
+        self.assertIn("ambiguous_predecessor", {f.code for f in first})
+        self.assertNotIn("revision_scope_mismatch", {f.code for f in first})
+
+    def test_blank_evidence_does_not_count(self):
+        r = replace(record(), verification_status=VerificationStatus.VERIFIED, evidence_for=(" ",))
+        self.assertIn("verified_without_evidence", self.codes(r))
