@@ -1,0 +1,130 @@
+{
+  "as_of": "2026-12-17",
+  "source_commit": "73792570e8935abe9a881f39cb8b79eac6886fe6",
+  "pr": 33,
+  "branch": "research/apex-rd-e001-e094",
+  "production_merged": false,
+  "metrics": {
+    "archives": 17,
+    "paired_configurations_e085_and_followups": 2016,
+    "local_tests_passed": 94,
+    "local_tests_failed": 0,
+    "concurrency_trials_sqlite": 100,
+    "fault_injection_trials_sqlite_adapter": 200,
+    "structured_recall_synthetic_checks": 22032
+  },
+  "tasks": [
+    {
+      "id": "RD-001",
+      "title": "Historique archives et intégrité",
+      "status": "done",
+      "priority": "P0",
+      "evidence": "research/manifest.json"
+    },
+    {
+      "id": "MEM-001",
+      "title": "Diagnostic révisions et provenance",
+      "status": "local_validated",
+      "priority": "P0",
+      "evidence": "apex/memory/integrity.py"
+    },
+    {
+      "id": "MEM-002",
+      "title": "Validation des entrées mémoire",
+      "status": "local_validated",
+      "priority": "P0",
+      "evidence": "tests/test_memory_model_hardening.py"
+    },
+    {
+      "id": "MEM-003",
+      "title": "Unicité des révisions concurrentes",
+      "status": "candidate",
+      "priority": "P0",
+      "evidence": "migrations/versions/8e2c6af921de_memory_single_successor.py"
+    },
+    {
+      "id": "MEM-004",
+      "title": "Atomicité mutation et audit",
+      "status": "candidate",
+      "priority": "P0",
+      "evidence": "tests/test_memory_atomic_sql.py"
+    },
+    {
+      "id": "MEM-005",
+      "title": "Persistance et restauration complète",
+      "status": "partial",
+      "priority": "P0",
+      "evidence": "docs/MEMORY_TRANSFER_AUDIT.md"
+    },
+    {
+      "id": "MEM-006",
+      "title": "Qualification rappel structuré",
+      "status": "experimental",
+      "priority": "P1",
+      "evidence": "research/archives/APEX_Sprint_E085-E094.zip"
+    },
+    {
+      "id": "TR-001",
+      "title": "Transfert compatible hors production",
+      "status": "experimental",
+      "priority": "P1",
+      "evidence": "research/benchmarks/TRANSFER_STRESS.md"
+    },
+    {
+      "id": "TR-002",
+      "title": "Zéro recul agrégé et par classe",
+      "status": "partial",
+      "priority": "P1",
+      "evidence": "research/benchmarks/CLASS_RECALL_AUDIT.md"
+    },
+    {
+      "id": "TR-003",
+      "title": "Zéro perte individuelle, gain positif",
+      "status": "not_met",
+      "priority": "P1",
+      "evidence": "research/benchmarks/CLASS_RECALL_AUDIT.md"
+    },
+    {
+      "id": "TR-004",
+      "title": "Généralisation architectures et domaines",
+      "status": "not_demonstrated",
+      "priority": "P1",
+      "evidence": "research/TRACKING.md"
+    },
+    {
+      "id": "VAL-001",
+      "title": "Suite ORM SQLite réelle",
+      "status": "pending",
+      "priority": "P0",
+      "evidence": "tests/test_memory_service.py"
+    },
+    {
+      "id": "VAL-002",
+      "title": "PostgreSQL réel : migrations et transactions",
+      "status": "pending",
+      "priority": "P0",
+      "evidence": "tests/test_db_migrations.py"
+    },
+    {
+      "id": "VAL-003",
+      "title": "Suite complète APEX",
+      "status": "pending",
+      "priority": "P2",
+      "evidence": "research/TRACKING.md"
+    },
+    {
+      "id": "REL-001",
+      "title": "Fusion et validation utilisateur",
+      "status": "blocked",
+      "priority": "P2",
+      "evidence": "research/TRACKING.md"
+    },
+    {
+      "id": "DOC-001",
+      "title": "Actualisation du suivi",
+      "status": "ongoing",
+      "priority": "P0",
+      "evidence": "research/TRACKING.md"
+    }
+  ]
+}

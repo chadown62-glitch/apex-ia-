@@ -52,3 +52,8 @@ avec l'événement et l'audit. 94 tests ciblés locaux réussis ; 200 essais
 d'injection de panne via adaptateur SQLite transactionnel réussis.
 Les tests ORM et PostgreSQL réels sont préparés mais non exécutés ici.
 [Documentation de validation](../docs/MEMORY_TRANSFER_AUDIT.md).
+
+## Suivi consolidé
+
+- [Registre R&D et plan de validation](TRACKING.md)
+- [Suivi structuré des travaux et preuves](tracking.json)
