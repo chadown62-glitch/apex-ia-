@@ -29,8 +29,9 @@ def audit_snapshot(
         raise ValueError("now must be timezone aware")
 
     rows = list(records)
-    by_id = {r.id: r for r in rows}
     counts = Counter(r.id for r in rows)
+    # Never choose arbitrarily between records sharing an ID.
+    by_id = {r.id: r for r in rows if counts[r.id] == 1}
     children: dict[str, list[str]] = defaultdict(list)
     findings: set[Finding] = set()
 
@@ -48,9 +49,12 @@ def audit_snapshot(
             add("missing_external_source", r.id)
         if set(r.evidence_for) & set(r.evidence_against):
             add("contradictory_evidence", r.id)
-        if r.kind == MemoryKind.SEMANTIC and r.verification_status == VerificationStatus.VERIFIED:
-            if not r.evidence_for:
-                add("verified_without_evidence", r.id)
+        if (
+            r.kind == MemoryKind.SEMANTIC
+            and r.verification_status == VerificationStatus.VERIFIED
+            and not any(ref.strip() for ref in r.evidence_for)
+        ):
+            add("verified_without_evidence", r.id)
         if r.created_at.utcoffset() is None:
             add("naive_created_at", r.id)
         if r.expires_at is not None:
@@ -64,7 +68,9 @@ def audit_snapshot(
         if r.supersedes_id is not None:
             children[r.supersedes_id].append(r.id)
             parent = by_id.get(r.supersedes_id)
-            if parent is None:
+            if counts[r.supersedes_id] > 1:
+                add("ambiguous_predecessor", r.id, r.supersedes_id)
+            elif parent is None:
                 add("missing_predecessor", r.id)
             else:
                 if (r.kind, r.domain) != (parent.kind, parent.domain):

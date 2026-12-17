@@ -30,3 +30,29 @@ class TestTransferAudit(TestCase):
     def test_missing_expected_case(self):
         with self.assertRaises(ValueError):
             summarize_transfer([PairedScore("a", 0, 1)], expected_case_ids=["a", "b"])
+
+    def test_duplicate_expected_case(self):
+        with self.assertRaises(ValueError):
+            summarize_transfer([PairedScore("a", 0, 1)], expected_case_ids=["a", "a"])
+
+    def test_invalid_expected_case(self):
+        for value in ("", " ", None):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                summarize_transfer([PairedScore("a", 0, 1)], expected_case_ids=["a", value])
+
+    def test_unexpected_case(self):
+        with self.assertRaises(ValueError):
+            summarize_transfer([PairedScore("a", 0, 1)], expected_case_ids=["b"])
+
+    def test_input_types(self):
+        for value in (True, False, None, "0.5"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                summarize_transfer([PairedScore("a", value, 1)])
+
+    def test_nonstring_case_id(self):
+        with self.assertRaises(ValueError):
+            summarize_transfer([PairedScore(None, 0, 1)])
+
+    def test_order_invariant(self):
+        rows = [PairedScore("a", .2, .5), PairedScore("b", .9, .8)]
+        self.assertEqual(summarize_transfer(rows), summarize_transfer(reversed(rows)))
