@@ -154,3 +154,36 @@ le critère de zéro perte individuelle. Aucun contrôle négatif n'est
 accepté par les comparaisons prudentes. Les deux études sont reproduites
 à l'identique, 17 tests R&D réussis. Aucune intégration en production.
 [Rapport complet](../research/benchmarks/CLASS_RECALL_AUDIT.md).
+
+## Atomicité des mutations mémoire et du journal
+
+Cette étape corrige la limite signalée dans la section précédente : le
+service écrivait la donnée, l'événement et le journal d'audit dans trois
+transactions distinctes. Les quatre opérations de mutation du service
+(write, revise, relate, promote_to_shared) transmettent désormais une
+description d'audit au dépôt de domaine. Le dépôt utilise la même session
+et transaction pour la mutation, l'événement et l'audit. Le droit
+`WRITE_AUDIT_LOG` du sujet CORE est vérifié avant toute mutation, sans
+modification du moteur de permissions. Si une promotion ne modifie aucune
+ligne, aucune trace de réussite n'est ajoutée.
+
+Les méthodes de persistance bas niveau conservent leur API historique
+(journal optionnel) ; la garantie couvre les quatre opérations du
+MemoryService qui fournissent systématiquement le journal. Ce correctif
+ne prétend pas ajouter une contrainte SQL d'audit à tous les écritures
+directes. Aucune migration supplémentaire ni suppression de données.
+
+Validation locale :
+- 77 tests mémoire/transfert ciblés (68 précédents + 9 nouveaux tests).
+- 17 tests R&D : 94 tests ciblés au total, tous réussis.
+- 200 répétitions d'injection de panne sur cinq scénarios :
+  échec de l'événement, échec de l'audit après événement, échec d'une
+  révision, d'une relation et d'une promotion. Toutes réussies ; la base
+  SQLite ne conserve aucune mutation partielle.
+- L'adaptateur local exécute le service et le dépôt de domaine réels et
+  remplace la couche SQLAlchemy par des opérations SQLite transactionnelles
+  et des triggers d'échec. Il ne valide ni le mapping ORM ni PostgreSQL.
+- Quatre tests de la suite ORM réelle ont été ajoutés (trois SQLite,
+  un PostgreSQL), **non exécutés localement** : dépendances absentes.
+- Compilation Python réussie. Suite complète et qualification PostgreSQL
+  restent à exécuter avant fusion.

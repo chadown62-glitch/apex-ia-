@@ -99,6 +99,49 @@ class TestWrite(unittest.TestCase):
         self.assertEqual(record.external_source, "gpt-oss:20b")
 
 
+class TestAtomicMemoryService(unittest.TestCase):
+    def setUp(self) -> None:
+        self.factory = sqlite_session_factory()
+        self.service = MemoryService(self.factory)
+
+    def test_audit_failure_rolls_back_record_and_flushed_event(self) -> None:
+        from unittest.mock import patch
+
+        from apex.db.repositories import AuditLogRepository
+
+        with patch.object(AuditLogRepository, "record", side_effect=RuntimeError("test failure")):
+            with self.assertRaises(RuntimeError):
+                self.service.write(kind=MemoryKind.SEMANTIC, content="x", source="s",
+                                   created_by=Subject.RESEARCH)
+        self.assertEqual(self.service._repo.list_records(), [])
+        with session_scope(self.factory) as session:
+            self.assertEqual(EventRepository(session).recent(), [])
+            self.assertEqual(AuditLogRepository(session).recent(), [])
+
+    def test_event_failure_rolls_back_memory(self) -> None:
+        from unittest.mock import patch
+
+        with patch.object(EventRepository, "add", side_effect=RuntimeError("test failure")):
+            with self.assertRaises(RuntimeError):
+                self.service.write(kind=MemoryKind.SEMANTIC, content="x", source="s",
+                                   created_by=Subject.RESEARCH)
+        self.assertEqual(self.service._repo.list_records(), [])
+
+    def test_revision_failure_rolls_back_and_can_retry(self) -> None:
+        from unittest.mock import patch
+
+        from apex.db.repositories import AuditLogRepository
+
+        root = self.service.write(kind=MemoryKind.SEMANTIC, content="x", source="s",
+                                  created_by=Subject.RESEARCH)
+        with patch.object(AuditLogRepository, "record", side_effect=RuntimeError("test failure")):
+            with self.assertRaises(RuntimeError):
+                self.service.revise(root.id, requested_by=Subject.RESEARCH, content="y", source="s")
+        self.assertFalse(self.service._repo.has_successor(root.id))
+        self.assertEqual(self.service.revise(root.id, requested_by=Subject.RESEARCH,
+                                             content="y", source="s").supersedes_id, root.id)
+
+
 class TestRevise(unittest.TestCase):
     def setUp(self) -> None:
         self.factory = sqlite_session_factory()
@@ -355,6 +398,22 @@ class TestMemoryServiceAgainstRealPostgres(unittest.TestCase):
 
         config = load_config()
         return build_session_factory(build_engine(database_url_from_config(config)))
+
+    def test_audit_failure_rolls_back_against_real_postgres(self) -> None:
+        from unittest.mock import patch
+
+        from apex.db.repositories import AuditLogRepository
+
+        factory = self._factory()
+        service = MemoryService(factory)
+        with patch.object(AuditLogRepository, "record", side_effect=RuntimeError("test failure")):
+            with self.assertRaises(RuntimeError):
+                service.write(kind=MemoryKind.SEMANTIC, content="x", source="s",
+                              created_by=Subject.RESEARCH)
+        self.assertEqual(service._repo.list_records(), [])
+        with session_scope(factory) as session:
+            self.assertEqual(EventRepository(session).recent(), [])
+            self.assertEqual(AuditLogRepository(session).recent(), [])
 
     def test_full_cycle_against_real_postgres(self) -> None:
         from apex.policy.engine import PolicyEngine

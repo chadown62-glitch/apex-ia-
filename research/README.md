@@ -44,3 +44,11 @@ pour établir l'absence de régression par classe ou par exemple. Une
 comparaison sélective réduit les pertes individuelles (129 à 1) et
 supprime la baisse de rappel observée sur la nouvelle série, avec un gain
 beaucoup plus faible. [Rapport et résultats](benchmarks/CLASS_RECALL_AUDIT.md).
+
+### Fiabilité transactionnelle de la mémoire
+
+Les quatre mutations via MemoryService partagent désormais une transaction
+avec l'événement et l'audit. 94 tests ciblés locaux réussis ; 200 essais
+d'injection de panne via adaptateur SQLite transactionnel réussis.
+Les tests ORM et PostgreSQL réels sont préparés mais non exécutés ici.
+[Documentation de validation](../docs/MEMORY_TRANSFER_AUDIT.md).
