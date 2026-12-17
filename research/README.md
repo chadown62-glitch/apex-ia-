@@ -20,3 +20,10 @@ Les fichiers sont indexés avec SHA-256 et empreinte Git dans [manifest.json](ma
 Un essai hors production sur deux jeux différents de Digits complète
 E085–E094 : 96 configurations, +7,34 points en moyenne, 10 régressions.
 [Protocole, code et résultats](benchmarks/README.md).
+
+### Réduction des régressions
+
+192 nouvelles configurations Iris/Wine (16 seeds nouveaux) :
+11 régressions du transfert direct contre 0 pour la comparaison prudente,
+32 améliorations, gain moyen +3,00 points. Six tests de la règle et deux
+exécutions identiques. [Protocole et limites](benchmarks/GUARDED_TRANSFER.md).

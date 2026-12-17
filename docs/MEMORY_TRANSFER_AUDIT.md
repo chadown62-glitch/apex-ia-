@@ -110,3 +110,16 @@ et des ensembles source/cible/test disjoints. 96 configurations : gain moyen
 -20 points. Le résultat ne permet donc pas d'accepter systématiquement un
 transfert. Rejoué deux fois avec empreinte du JSON identique.
 Voir [protocole et résultats](../research/benchmarks/README.md).
+
+## Réduction explicite des régressions (nouveaux seeds Iris / Wine)
+
+Une règle stricte de validation uniquement hors production a été évaluée
+sur deux séries de graines inédites (192 configurations en tout). Le transfert
+direct affiche 11 régressions ; la comparaison conservatrice en affiche 0,
+avec 32 améliorations, 160 retours à la référence et +3,00 points moyens.
+La confirmation comprend à elle seule 96 cas, 11 améliorations et 0
+régression observée. Deux exécutions identiques ; six nouveaux tests unitaires
+de la règle réussis. Les deux jeux éducatifs sont réutilisés sous des
+partitions distinctes, pas de nouveaux jeux indépendants. La mesure porte sur
+l'exactitude agrégée par cas, pas chaque prédiction. Aucune promotion de modèle
+de production. [Protocole et résultats](../research/benchmarks/GUARDED_TRANSFER.md).
