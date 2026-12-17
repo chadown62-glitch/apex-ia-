@@ -45,6 +45,27 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _require_text(value: str, name: str, max_length: int | None = None) -> None:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{name} doit être un texte non vide")
+    if max_length is not None and len(value) > max_length:
+        raise ValueError(f"{name} dépasse {max_length} caractères")
+
+
+def _validate_confidence(value: float) -> None:
+    # bool est un sous-type de int en Python, mais pas une mesure de confiance.
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= 1:
+        raise ValueError("confidence doit être un nombre fini dans [0, 1]")
+
+
+def _validate_evidence(values: tuple[str, ...], name: str) -> tuple[str, ...]:
+    if not isinstance(values, (tuple, list)):
+        raise ValueError(f"{name} doit être une séquence de références")
+    for value in values:
+        _require_text(value, name)
+    return tuple(values)
+
+
 class MemoryKind(str, Enum):
     """Nature du souvenir — UNE seule table (schéma de provenance/confiance/
     vérification identique pour les quatre), mais les concepts eux-mêmes ne
@@ -131,12 +152,28 @@ class MemoryRecord:
         supersedes_id: str | None = None,
         expires_at: datetime | None = None,
     ) -> MemoryRecord:
-        if not content.strip():
-            raise ValueError("le contenu d'un MemoryRecord est obligatoire")
-        if not source.strip():
-            raise ValueError("la source d'un MemoryRecord est obligatoire — jamais anonyme")
-        if not 0.0 <= confidence <= 1.0:
-            raise ValueError(f"confidence doit être dans [0, 1] — reçu {confidence}")
+        if not isinstance(kind, MemoryKind) or not isinstance(verification_status, VerificationStatus):
+            raise ValueError("kind et verification_status doivent utiliser leur vocabulaire fermé")
+        _require_text(content, "content")
+        _require_text(source, "source", 512)
+        _require_text(created_by, "created_by", 16)
+        if domain is not None:
+            _require_text(domain, "domain", 64)
+        if supersedes_id is not None:
+            _require_text(supersedes_id, "supersedes_id", 36)
+        _validate_confidence(confidence)
+        evidence_for = _validate_evidence(evidence_for, "evidence_for")
+        evidence_against = _validate_evidence(evidence_against, "evidence_against")
+        if type(external_provenance) is not bool:
+            raise ValueError("external_provenance doit être un booléen")
+        if external_provenance and external_source is None:
+            raise ValueError("external_source obligatoire pour une provenance externe")
+        if external_source is not None:
+            _require_text(external_source, "external_source", 256)
+        if expires_at is not None and (
+            not isinstance(expires_at, datetime) or expires_at.utcoffset() is None
+        ):
+            raise ValueError("expires_at doit inclure un fuseau horaire")
         return cls(
             id=str(uuid.uuid4()),
             kind=kind,
@@ -202,12 +239,16 @@ class MemoryRelation:
         created_by: str,
         confidence: float | None = None,
     ) -> MemoryRelation:
+        _require_text(source_id, "source_id", 36)
+        _require_text(target_id, "target_id", 36)
+        _require_text(provenance, "provenance")
+        _require_text(created_by, "created_by", 16)
+        if not isinstance(relation, RelationType):
+            raise ValueError("relation doit utiliser RelationType")
         if source_id == target_id:
             raise ValueError("une relation ne peut pas relier un MemoryRecord à lui-même")
-        if not provenance.strip():
-            raise ValueError("la provenance d'une relation est obligatoire — jamais anonyme")
-        if confidence is not None and not 0.0 <= confidence <= 1.0:
-            raise ValueError(f"confidence doit être dans [0, 1] — reçu {confidence}")
+        if confidence is not None:
+            _validate_confidence(confidence)
         return cls(
             id=str(uuid.uuid4()),
             source_id=source_id,
@@ -230,3 +271,4 @@ class MemoryRelation:
             confidence=row.confidence,
             created_at=row.created_at,
         )
+
