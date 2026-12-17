@@ -1,0 +1,909 @@
+{
+  "protocol": "disjoint source, target pool and final test; fixed models; no model selection on test",
+  "seeds": [
+    401,
+    409,
+    419,
+    421,
+    431,
+    433,
+    439,
+    443
+  ],
+  "budgets_per_class": [
+    4,
+    8
+  ],
+  "aggregate": {
+    "cases": 96,
+    "improved": 66,
+    "regressed": 10,
+    "unchanged": 20,
+    "mean_delta": 0.07341820987654321,
+    "worst_delta": -0.19999999999999996
+  },
+  "by_dataset": {
+    "iris": {
+      "cases": 48,
+      "improved": 28,
+      "regressed": 6,
+      "unchanged": 14,
+      "mean_delta": 0.11018518518518518,
+      "worst_delta": -0.19999999999999996
+    },
+    "wine": {
+      "cases": 48,
+      "improved": 38,
+      "regressed": 4,
+      "unchanged": 6,
+      "mean_delta": 0.03665123456790124,
+      "worst_delta": -0.18518518518518512
+    }
+  },
+  "rows": [
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.9777777777777777,
+      "candidate": 0.7777777777777778
+    },
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6,
+      "candidate": 0.8222222222222222
+    },
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.6666666666666666,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.8444444444444444,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 401,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.9777777777777777,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6222222222222222,
+      "candidate": 0.9555555555555556
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8,
+      "candidate": 0.9555555555555556
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.9777777777777777,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 409,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.9555555555555556,
+      "candidate": 0.9555555555555556
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6444444444444445,
+      "candidate": 0.9111111111111111
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.5777777777777777,
+      "candidate": 0.8666666666666667
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.9333333333333333,
+      "candidate": 0.9111111111111111
+    },
+    {
+      "dataset": "iris",
+      "seed": 419,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8666666666666667,
+      "candidate": 0.9333333333333333
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.9777777777777777,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6444444444444445,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.6666666666666666,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.7777777777777778,
+      "candidate": 0.8222222222222222
+    },
+    {
+      "dataset": "iris",
+      "seed": 421,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8888888888888888,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.5333333333333333,
+      "candidate": 0.6444444444444445
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.7555555555555555,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.9111111111111111,
+      "candidate": 0.9333333333333333
+    },
+    {
+      "dataset": "iris",
+      "seed": 431,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.7777777777777778,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6888888888888889,
+      "candidate": 0.9333333333333333
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.6666666666666666,
+      "candidate": 0.9111111111111111
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.7333333333333333,
+      "candidate": 0.9555555555555556
+    },
+    {
+      "dataset": "iris",
+      "seed": 433,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6888888888888889,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.7555555555555555,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.8,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 439,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8222222222222222,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 0,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 0,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 1,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.6222222222222222,
+      "candidate": 0.9333333333333333
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 1,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.6222222222222222,
+      "candidate": 0.9333333333333333
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 2,
+      "budget": 4,
+      "test_n": 45,
+      "baseline": 0.8222222222222222,
+      "candidate": 0.8444444444444444
+    },
+    {
+      "dataset": "iris",
+      "seed": 443,
+      "class": 2,
+      "budget": 8,
+      "test_n": 45,
+      "baseline": 0.8666666666666667,
+      "candidate": 0.9777777777777777
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9814814814814815,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8148148148148148,
+      "candidate": 0.9259259259259259
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9074074074074074,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8518518518518519,
+      "candidate": 0.9444444444444444
+    },
+    {
+      "dataset": "wine",
+      "seed": 401,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8148148148148148,
+      "candidate": 0.9444444444444444
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.7777777777777778,
+      "candidate": 0.8888888888888888
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 1.0,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9814814814814815,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 409,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8888888888888888,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.7407407407407407,
+      "candidate": 0.8333333333333334
+    },
+    {
+      "dataset": "wine",
+      "seed": 419,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8333333333333334,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8518518518518519,
+      "candidate": 0.8888888888888888
+    },
+    {
+      "dataset": "wine",
+      "seed": 421,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 1.0,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.7777777777777778,
+      "candidate": 0.8333333333333334
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9074074074074074,
+      "candidate": 0.9259259259259259
+    },
+    {
+      "dataset": "wine",
+      "seed": 431,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9814814814814815,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9814814814814815,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8888888888888888,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9074074074074074,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 433,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.8148148148148148,
+      "candidate": 0.6481481481481481
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9814814814814815
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9629629629629629,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 439,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9814814814814815,
+      "candidate": 1.0
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 0,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 0,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9074074074074074,
+      "candidate": 0.9629629629629629
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 1,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.6481481481481481,
+      "candidate": 0.7037037037037037
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 1,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9444444444444444,
+      "candidate": 0.9259259259259259
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 2,
+      "budget": 4,
+      "test_n": 54,
+      "baseline": 0.7407407407407407,
+      "candidate": 0.5555555555555556
+    },
+    {
+      "dataset": "wine",
+      "seed": 443,
+      "class": 2,
+      "budget": 8,
+      "test_n": 54,
+      "baseline": 0.9259259259259259,
+      "candidate": 0.9629629629629629
+    }
+  ]
+}

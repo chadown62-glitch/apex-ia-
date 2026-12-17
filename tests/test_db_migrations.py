@@ -59,6 +59,36 @@ class TestMigrationUpAndDown(unittest.TestCase):
         self.assertIn("events_default", partitions)
         self.assertGreaterEqual(len(partitions), 3, "au moins 2 mois à venir + défaut")
 
+    def test_memory_revision_unique_index_after_upgrade(self) -> None:
+        from sqlalchemy.exc import IntegrityError
+
+        from apex.memory.revision import is_revision_conflict
+
+        support.run_upgrade()
+        engine = _engine()
+        indexes = inspect(engine).get_indexes("memory_records")
+        self.assertTrue(any(i["name"] == "uq_memory_records_single_successor" and i["unique"]
+                            for i in indexes))
+        insert = text(
+            "INSERT INTO memory_records "
+            "(id, kind, content, source, created_by, confidence, verification_status, visibility, "
+            "supersedes_id) VALUES (:id, 'semantic', 'fixture', 'test', 'research', 0.5, "
+            "'uncertain', 'own', :parent)"
+        )
+        with engine.begin() as conn:
+            conn.execute(insert, {"id": "test-root", "parent": None})
+            conn.execute(insert, {"id": "test-other-root", "parent": None})
+            conn.execute(insert, {"id": "test-first", "parent": "test-root"})
+        with self.assertRaises(IntegrityError) as caught, engine.begin() as conn:
+            conn.execute(insert, {"id": "test-second", "parent": "test-root"})
+        self.assertTrue(is_revision_conflict(caught.exception.orig))
+        with engine.connect() as conn:
+            count = conn.execute(text(
+                "SELECT COUNT(*) FROM memory_records WHERE supersedes_id = 'test-root'"
+            )).scalar_one()
+        self.assertEqual(count, 1)
+        engine.dispose()
+
     def test_missions_table_grants_match_policy_engine(self) -> None:
         """Seuls apex_core (écriture) et apex_readonly (lecture) touchent
         `missions` — cohérent avec PolicyEngine : CREATE/CANCEL/VALIDATE/

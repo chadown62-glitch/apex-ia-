@@ -12,9 +12,38 @@ installé (même garde que `apex.missions`, voir
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Any
 
 from apex.memory.model import MemoryRecord, MemoryRelation
+from apex.memory.revision import MemoryRevisionConflict, is_revision_conflict
+
+
+@dataclass(frozen=True)
+class MemoryJournal:
+    """Metadata for an already authorized memory mutation."""
+
+    actor: str
+    action: str
+    event_details: dict[str, Any]
+    audit_details: dict[str, Any]
+
+
+def _append_journal(session: Any, target: str, journal: MemoryJournal | None) -> None:
+    if journal is None:
+        return
+    from apex.db.repositories import AuditLogRepository, EventRepository
+
+    ts = datetime.now(timezone.utc)
+    EventRepository(session).add(
+        ts=ts, level="INFO", logger="apex.memory", msg=journal.action,
+        context={**journal.event_details, "memory_id": target, "kind": journal.action},
+    )
+    AuditLogRepository(session).record(
+        ts=ts, actor=journal.actor, action=journal.action, target=target,
+        details=journal.audit_details,
+    )
 
 
 class MemoryRepository:
@@ -23,27 +52,38 @@ class MemoryRepository:
 
     # -- records -----------------------------------------------------------
 
-    def create_record(self, record: MemoryRecord) -> None:
+    def create_record(self, record: MemoryRecord, *, journal: MemoryJournal | None = None) -> None:
+        from sqlalchemy.exc import IntegrityError
+
+        from apex.db.engine import session_scope
+        from apex.db.repositories import MemoryRepository as _DbMemoryRepository
+
+        try:
+            with session_scope(self._session_factory) as session:
+                _DbMemoryRepository(session).create_record(
+                    id=record.id, kind=record.kind.value, domain=record.domain, content=record.content,
+                    source=record.source, created_by=record.created_by, confidence=record.confidence,
+                    verification_status=record.verification_status.value, visibility=record.visibility.value,
+                    evidence_for=record.evidence_for, evidence_against=record.evidence_against,
+                    external_provenance=record.external_provenance, external_source=record.external_source,
+                    supersedes_id=record.supersedes_id, expires_at=record.expires_at,
+                    created_at=record.created_at,
+                )
+                _append_journal(session, record.id, journal)
+        except IntegrityError as exc:
+            if record.supersedes_id is not None and is_revision_conflict(exc.orig):
+                raise MemoryRevisionConflict("Le souvenir possède déjà une révision") from exc
+            raise
+
+    def promote_to_shared(self, record_id: str, *, journal: MemoryJournal | None = None) -> bool:
         from apex.db.engine import session_scope
         from apex.db.repositories import MemoryRepository as _DbMemoryRepository
 
         with session_scope(self._session_factory) as session:
-            _DbMemoryRepository(session).create_record(
-                id=record.id, kind=record.kind.value, domain=record.domain, content=record.content,
-                source=record.source, created_by=record.created_by, confidence=record.confidence,
-                verification_status=record.verification_status.value, visibility=record.visibility.value,
-                evidence_for=record.evidence_for, evidence_against=record.evidence_against,
-                external_provenance=record.external_provenance, external_source=record.external_source,
-                supersedes_id=record.supersedes_id, expires_at=record.expires_at,
-                created_at=record.created_at,
-            )
-
-    def promote_to_shared(self, record_id: str) -> bool:
-        from apex.db.engine import session_scope
-        from apex.db.repositories import MemoryRepository as _DbMemoryRepository
-
-        with session_scope(self._session_factory) as session:
-            return _DbMemoryRepository(session).promote_to_shared(record_id)
+            promoted = _DbMemoryRepository(session).promote_to_shared(record_id)
+            if promoted:
+                _append_journal(session, record_id, journal)
+            return promoted
 
     def get_record(self, record_id: str) -> MemoryRecord | None:
         from apex.db.engine import session_scope
@@ -70,7 +110,7 @@ class MemoryRepository:
 
     # -- relations -----------------------------------------------------------
 
-    def create_relation(self, relation: MemoryRelation) -> None:
+    def create_relation(self, relation: MemoryRelation, *, journal: MemoryJournal | None = None) -> None:
         from apex.db.engine import session_scope
         from apex.db.repositories import MemoryRepository as _DbMemoryRepository
 
@@ -81,6 +121,7 @@ class MemoryRepository:
                 created_by=relation.created_by, confidence=relation.confidence,
                 created_at=relation.created_at,
             )
+            _append_journal(session, relation.id, journal)
 
     def list_relations_for(self, record_id: str, limit: int = 200) -> list[MemoryRelation]:
         from apex.db.engine import session_scope
