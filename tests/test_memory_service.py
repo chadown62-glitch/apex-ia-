@@ -146,6 +146,31 @@ class TestRevise(unittest.TestCase):
         self.assertEqual(revised.domain, "geo")
 
 
+class TestRevisionConstraint(unittest.TestCase):
+    def test_repository_rejects_second_successor_and_recovers(self) -> None:
+        from apex.memory.model import MemoryRecord
+        from apex.memory.repository import MemoryRepository
+        from apex.memory.revision import MemoryRevisionConflict
+
+        repo = MemoryRepository(sqlite_session_factory())
+        parent = MemoryRecord.new(kind=MemoryKind.SEMANTIC, content="original", source="s",
+                                  created_by="research")
+        repo.create_record(parent)
+        first = MemoryRecord.new(kind=MemoryKind.SEMANTIC, content="v2", source="s",
+                                 created_by="research", supersedes_id=parent.id)
+        second = MemoryRecord.new(kind=MemoryKind.SEMANTIC, content="v2 competing", source="s",
+                                  created_by="research", supersedes_id=parent.id)
+        repo.create_record(first)
+        with self.assertRaises(MemoryRevisionConflict):
+            repo.create_record(second)
+        self.assertIsNone(repo.get_record(second.id))
+        self.assertEqual(repo.get_record(parent.id).content, "original")
+        third = MemoryRecord.new(kind=MemoryKind.SEMANTIC, content="v3", source="s",
+                                 created_by="research", supersedes_id=first.id)
+        repo.create_record(third)
+        self.assertIsNotNone(repo.get_record(third.id))
+
+
 class TestPromoteToShared(unittest.TestCase):
     def setUp(self) -> None:
         self.factory = sqlite_session_factory()

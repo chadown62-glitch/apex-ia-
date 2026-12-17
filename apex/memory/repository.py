@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from apex.memory.model import MemoryRecord, MemoryRelation
+from apex.memory.revision import MemoryRevisionConflict, is_revision_conflict
 
 
 class MemoryRepository:
@@ -24,19 +25,26 @@ class MemoryRepository:
     # -- records -----------------------------------------------------------
 
     def create_record(self, record: MemoryRecord) -> None:
+        from sqlalchemy.exc import IntegrityError
+
         from apex.db.engine import session_scope
         from apex.db.repositories import MemoryRepository as _DbMemoryRepository
 
-        with session_scope(self._session_factory) as session:
-            _DbMemoryRepository(session).create_record(
-                id=record.id, kind=record.kind.value, domain=record.domain, content=record.content,
-                source=record.source, created_by=record.created_by, confidence=record.confidence,
-                verification_status=record.verification_status.value, visibility=record.visibility.value,
-                evidence_for=record.evidence_for, evidence_against=record.evidence_against,
-                external_provenance=record.external_provenance, external_source=record.external_source,
-                supersedes_id=record.supersedes_id, expires_at=record.expires_at,
-                created_at=record.created_at,
-            )
+        try:
+            with session_scope(self._session_factory) as session:
+                _DbMemoryRepository(session).create_record(
+                    id=record.id, kind=record.kind.value, domain=record.domain, content=record.content,
+                    source=record.source, created_by=record.created_by, confidence=record.confidence,
+                    verification_status=record.verification_status.value, visibility=record.visibility.value,
+                    evidence_for=record.evidence_for, evidence_against=record.evidence_against,
+                    external_provenance=record.external_provenance, external_source=record.external_source,
+                    supersedes_id=record.supersedes_id, expires_at=record.expires_at,
+                    created_at=record.created_at,
+                )
+        except IntegrityError as exc:
+            if record.supersedes_id is not None and is_revision_conflict(exc.orig):
+                raise MemoryRevisionConflict("Le souvenir possède déjà une révision") from exc
+            raise
 
     def promote_to_shared(self, record_id: str) -> bool:
         from apex.db.engine import session_scope

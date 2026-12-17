@@ -66,7 +66,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, Index, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -304,6 +304,7 @@ class MemoryRecordRow(Base):
     """
 
     __tablename__ = "memory_records"
+    __table_args__ = (Index("uq_memory_records_single_successor", "supersedes_id", unique=True),)
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     kind: Mapped[str] = mapped_column(String(16), nullable=False, index=True)

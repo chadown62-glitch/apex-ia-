@@ -74,3 +74,29 @@ tolérées sont désormais refusées. Aucune migration ni modification des permi
 Un verrou transactionnel ou une contrainte unique persiste comme travail à
 évaluer pour les révisions concurrentes (le contrôle applicatif seul ne
 suffit pas).
+
+## Révisions concurrentes et persistance — correctif SQL
+
+La vérification applicative `has_successor` n'est pas atomique avec l'insertion.
+La migration `8e2c6af921de` ajoute un index unique sur `supersedes_id`
+(`uq_memory_records_single_successor`), compatible avec plusieurs racines NULL.
+Le modèle ORM déclare le même index. La migration échoue si une ancienne base
+contient déjà des branches : aucune suppression, aucune sélection automatique,
+aucune modification des droits. Le contrôle préalable reste en place, mais la
+base décide au moment de l'écriture. La violation spécifique est traduite par
+`MemoryRevisionConflict` (sous-classe de ValueError) ; les autres erreurs
+d'intégrité ne sont pas masquées.
+
+Validation locale :
+- 68 tests ciblés au total réussis (les 60 précédents et 8 nouveaux tests SQL).
+- Exécution du SQL exact de la migration sur SQLite via un adaptateur local
+  minimal : racines indépendantes, refus des branches anciennes, aller-retour,
+  rollback, conflit de clé primaire distinct, redémarrage.
+- 100 répétitions de l'essai de concurrence à huit écrivains (800 tentatives) :
+  100 écritures validées, 700 refus attendus, 100 réouvertures contrôlées.
+- Compilation Python réussie.
+- Tests ORM SQLite et migration PostgreSQL préparés dans la suite existante,
+  mais **non exécutés localement** : SQLAlchemy/Alembic/PostgreSQL absents.
+  L'adaptateur local ne constitue pas un test de l'intégration Alembic.
+- L'écriture du journal d'audit demeure une transaction distincte ;
+  aucune garantie nouvelle d'atomicité entre donnée et journal.

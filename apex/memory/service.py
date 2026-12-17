@@ -38,6 +38,7 @@ from apex.memory.model import (
     VerificationStatus,
 )
 from apex.memory.repository import MemoryRepository
+from apex.memory.revision import MemoryRevisionConflict
 from apex.policy.engine import PolicyEngine
 from apex.policy.model import Action, Subject
 
@@ -98,13 +99,14 @@ class MemoryService:
         """Crée une NOUVELLE ligne qui supersède `record_id` — jamais une
         mutation de la ligne existante. Refuse si `record_id` a déjà un
         successeur : la chaîne de révisions reste strictement linéaire dans
-        cette tranche minimale (pas de branchement)."""
+        cette tranche minimale (pas de branchement). La contrainte unique SQL
+        protège également la course entre la vérification et l'INSERT."""
         self.policy.authorize(requested_by, Action.WRITE_OWN_MEMORY)
         original = self._repo.get_record(record_id)
         if original is None:
             raise LookupError(f"MemoryRecord « {record_id} » introuvable")
         if self._repo.has_successor(record_id):
-            raise ValueError(
+            raise MemoryRevisionConflict(
                 f"MemoryRecord « {record_id} » a déjà été révisé — chaîne de révisions linéaire, "
                 "pas de branchement"
             )
