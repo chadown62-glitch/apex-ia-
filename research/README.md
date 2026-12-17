@@ -27,3 +27,12 @@ E085–E094 : 96 configurations, +7,34 points en moyenne, 10 régressions.
 11 régressions du transfert direct contre 0 pour la comparaison prudente,
 32 améliorations, gain moyen +3,00 points. Six tests de la règle et deux
 exécutions identiques. [Protocole et limites](benchmarks/GUARDED_TRANSFER.md).
+
+### Stress-test et contrôle négatif
+
+576 configurations complémentaires, dont un contrôle négatif révélant
+une régression de la comparaison à double validation, puis une nouvelle
+série de qualification de la source. Cette dernière série obtient 38
+améliorations sur 144 cas positifs sans régression observée et conserve
+la référence dans les 144 cas de contrôle. Aucun gain synthétique démontré.
+[Rapport, scripts et résultats exhaustifs](benchmarks/TRANSFER_STRESS.md).

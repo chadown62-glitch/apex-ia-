@@ -123,3 +123,20 @@ de la règle réussis. Les deux jeux éducatifs sont réutilisés sous des
 partitions distinctes, pas de nouveaux jeux indépendants. La mesure porte sur
 l'exactitude agrégée par cas, pas chaque prédiction. Aucune promotion de modèle
 de production. [Protocole et résultats](../research/benchmarks/GUARDED_TRANSFER.md).
+
+## Stress-test étendu et contrôle négatif
+
+576 configurations supplémentaires (144 positives, 144 contrôles négatifs
+sur les mêmes partitions, puis 144 positives et 144 contrôles sur des
+graines inédites). La comparaison à double validation améliore 38 cas sans
+régression observée dans la première série positive ; le contrôle de labels
+permutés révèle néanmoins **une régression**. La nouvelle série, avec
+qualification de la source sur validation dédiée, obtient 38 améliorations,
+106 égalités, zéro régression observée sur les sources positives et
+144 retours à la référence sur le contrôle négatif. La qualification rejette
+24/24 sources permutées. Les gains sont limités à Digits : aucun gain dans
+les cas synthétiques sélectionnés. Les deux validations seules rejettent
+aussi tout le nouveau contrôle, donc l'effet marginal spécifique de la
+qualification source n'est pas isolé. Trois fichiers de résultats rejoués
+avec empreinte identique ; 12 tests R&D réussis. Aucun transfert automatique
+en production. [Rapport complet](../research/benchmarks/TRANSFER_STRESS.md).
