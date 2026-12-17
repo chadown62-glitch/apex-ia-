@@ -14,3 +14,9 @@ Historique expérimental et reproductible, séparé du moteur de production. Les
 Extraire l'archive `archives/APEX_Sprint_E085-E094.zip` dans un dossier de laboratoire isolé; suivre son README et installer ses dépendances épinglées dans un environnement virtuel. Les expériences ne modifient pas les poids du modèle de production. Les contrôles de construction du modèle de données mémoire, intégrés séparément, rejettent les entrées mal formées. Les expériences précédentes ont chacune leur protocole propre.
 
 Les fichiers sont indexés avec SHA-256 et empreinte Git dans [manifest.json](manifest.json). Les ZIP sont conservés comme artefacts, plutôt que d'introduire leurs scripts expérimentaux dans les dépendances du moteur.
+
+## Benchmark complémentaire : Iris / Wine
+
+Un essai hors production sur deux jeux différents de Digits complète
+E085–E094 : 96 configurations, +7,34 points en moyenne, 10 régressions.
+[Protocole, code et résultats](benchmarks/README.md).

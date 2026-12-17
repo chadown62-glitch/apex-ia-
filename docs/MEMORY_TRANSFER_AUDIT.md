@@ -100,3 +100,13 @@ Validation locale :
   L'adaptateur local ne constitue pas un test de l'intégration Alembic.
 - L'écriture du journal d'audit demeure une transaction distincte ;
   aucune garantie nouvelle d'atomicité entre donnée et journal.
+
+## Extension expérimentale indépendante (Iris / Wine)
+
+Deux nouveaux jeux publics intégrés à scikit-learn, un petit MLP source gelé,
+des tâches cibles compatibles (labels binaires dérivés des classes sources),
+et des ensembles source/cible/test disjoints. 96 configurations : gain moyen
++7,34 points, 66 améliorations, 20 égalités, 10 régressions ; perte maximale
+-20 points. Le résultat ne permet donc pas d'accepter systématiquement un
+transfert. Rejoué deux fois avec empreinte du JSON identique.
+Voir [protocole et résultats](../research/benchmarks/README.md).
