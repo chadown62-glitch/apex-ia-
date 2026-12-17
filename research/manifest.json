@@ -1,0 +1,106 @@
+{
+  "archives": [
+    {
+      "path": "research/archives/APEX_E001_lab_public.zip",
+      "bytes": 3866,
+      "sha256": "977fd579b31cee7d2e06471d364b787e89cdaeb3378467ad5d9a016c059db70d",
+      "git_sha": "6015ffccfd920bfe34c202cb1d24e1650692c975"
+    },
+    {
+      "path": "research/archives/APEX_E067-E068_R6.zip",
+      "bytes": 185485,
+      "sha256": "c8cc3340a145435fe88287ca5e2d121dac3bd63d54adeb7aa14f6d88e8110269",
+      "git_sha": "f7c57f0c60f8023919f10d9563fffe0c587c30a9"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E002.zip",
+      "bytes": 50205,
+      "sha256": "926e04739a4f2e66482d4af457bcda8a8e4b7187bafae51206f2941b7afd2db2",
+      "git_sha": "8831113f974e334eff80a0904ab8030211380781"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E003.zip",
+      "bytes": 123646,
+      "sha256": "8f8722032474b3f091072f65d57bbb04ab1b8667df8b57bf434d969a1b09247d",
+      "git_sha": "26712af4f8eaff72570398da1b65d0e27a3626aa"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E004.zip",
+      "bytes": 230755,
+      "sha256": "8129d673385d02569dfd67c8eb4f0e40930b5e6ef56bc52cbdfaeabad90ce94c",
+      "git_sha": "4645fa993756460a3c808cf5aa7c3437ee14776d"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E005.zip",
+      "bytes": 119182,
+      "sha256": "5d1b54c5bd730c1b2526c2ad1728569b1143e021fc9b1da2f24b7aa814b46bc5",
+      "git_sha": "737eba2f5c27516b1047f5fde99ef1edfe464fa4"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E006.zip",
+      "bytes": 996353,
+      "sha256": "1ae15d5049ec1876cb68b499592f9264d7286db9c9be50945b1027ff40b80800",
+      "git_sha": "f3e038a41e8619ba301a103e7e7a4de3fa30f2a5"
+    },
+    {
+      "path": "research/archives/APEX_Learning_Lab_E007.zip",
+      "bytes": 770229,
+      "sha256": "4b00af69088036c6a323a70419f2b8c3a8b5de5c796c7cdb2732d1d1ead13f53",
+      "git_sha": "9c83710e0270fbf4831d4e2ce975c0ac4dde06cc"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E008-E013.zip",
+      "bytes": 186197,
+      "sha256": "b4d8f0869f31bb7c29266503fcdec7dddb26da625d3449a9620d0b79d70c97e0",
+      "git_sha": "5b8345d25479346ff44466fd1a5e312e3333dd40"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E014-E022.zip",
+      "bytes": 116259,
+      "sha256": "6669ff571d699149fc2605183fcd10b4c570a951bf5a44d237ecf1a699dcafbd",
+      "git_sha": "c227ca7409cf38f2d52e08b465484cb2fb0a31e8"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E023-E034.zip",
+      "bytes": 267047,
+      "sha256": "342573c595f22aa280d2cc3953511f6a7fb6c9d9c4fb862dac26ed181585f530",
+      "git_sha": "bc23de8d24cc73c74d767befafccd1753758d95f"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E035-E044.zip",
+      "bytes": 311607,
+      "sha256": "aa18b76989d2da29d70305787ac68fb175ec98b411ce40c81148a27f7a6248ca",
+      "git_sha": "0307ba9c61415cbcd9589dff29c0df0c7bc9bb2f"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E045-E054.zip",
+      "bytes": 313574,
+      "sha256": "1f97205360bea83da7849d801a57302879bfa0bf96597b537a259c38ecc2f20c",
+      "git_sha": "ef5c29b0fe67d7e55973f07668c4a4dd1338b5cc"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E055-E064.zip",
+      "bytes": 311506,
+      "sha256": "9a79aca9b88a38518f02c5289674281f2fb830d3922d084a354d2bcef61690a0",
+      "git_sha": "b6900545ebec715e57a4a03b9cdecad1d636233e"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E065-E074.zip",
+      "bytes": 110810,
+      "sha256": "b7c13e1bab347e0db315a6fce6cbb2c268a1a86ff2a9fc4a82e46d85c89cd3b8",
+      "git_sha": "76ba434538fb384d23bb0a46ad11744d1ef0db03"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E075-E084.zip",
+      "bytes": 132999,
+      "sha256": "c17ddc1b7f2e6f8a107b154a13876ff8f5eb9ebd2fbe18de67d6e3538a7599f3",
+      "git_sha": "ff8910645e8163f9d7d631b354bdf85bafdf546e"
+    },
+    {
+      "path": "research/archives/APEX_Sprint_E085-E094.zip",
+      "bytes": 69842,
+      "sha256": "56762893e97c4d1c149b54e94466e1d88c58e6155302f559072d559d5394a97c",
+      "git_sha": "f7858d02a3b8ece177fa35fa79934f4a71d8b1d4"
+    }
+  ]
+}

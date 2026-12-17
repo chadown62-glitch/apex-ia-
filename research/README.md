@@ -1,0 +1,16 @@
+# APEX Learning Lab — E001 à E094
+
+Historique expérimental et reproductible, séparé du moteur de production. Les archives contiennent les scripts, protocoles et résultats originaux de laboratoire. E001 est limité à son volet expérimental (stratégie commerciale non publiée). Les archives E001–E084, E067/E068 R6 et E085–E094 sont conservées sans prétendre que leurs gains se cumulent.
+
+## Dernière série E085–E094
+
+- Transfert à budget réduit : 576 configurations appariées, 2 880 entraînements de classifieurs cibles, 24 petits réseaux sources; chiffres de sklearn, quatre tâches et quatre transformations. Les probabilités sources ajoutées aux caractéristiques brutes améliorent en moyenne de 4,69 points mais régressent dans 63 configurations.
+- Double validation conservatrice : 20 améliorations, 556 situations inchangées, aucune régression observée; gain moyen de 0,271 point. Le premier jeu choisit un candidat et le second décide de l'accepter, sinon la référence reste inchangée. Pas de garantie universelle ni de validation sur un grand LLM.
+- Rappel sémantique bilingue : 22 032 vérifications générées (216 contextes), dont 5 184 définitions, 8 640 lectures de valeurs et 8 208 refus attendus. Toutes correctes selon les oracles synthétiques. Le rappel contrôle le périmètre, l'alias exact, la révision, le conflit, la suppression et la provenance. Les paraphrases ouvertes ne sont pas couvertes.
+- Deux outils d'audit non activés automatiquement : `apex/memory/integrity.py` et `apex/research/transfer_audit.py`. Voir [documentation](../docs/MEMORY_TRANSFER_AUDIT.md). 21 tests unitaires locaux réussis; suite globale non exécutée.
+
+## Reproduire
+
+Extraire l'archive `archives/APEX_Sprint_E085-E094.zip` dans un dossier de laboratoire isolé; suivre son README et installer ses dépendances épinglées dans un environnement virtuel. Aucune modification du modèle de production n'est effectuée. Les expériences précédentes ont chacune leur protocole propre.
+
+Les fichiers sont indexés avec SHA-256 et empreinte Git dans [manifest.json](manifest.json). Les ZIP sont conservés comme artefacts, plutôt que d'introduire leurs scripts expérimentaux dans les dépendances du moteur.
