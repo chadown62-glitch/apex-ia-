@@ -12,6 +12,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Optional offline corpus token counting; validated by tokenizer-native CI.
+tokenizer = ["tokenizers==0.23.3"]
 # Ajoutées phase par phase, quand leur sous-système existe réellement.
 db  = ["sqlalchemy>=2.0", "alembic>=1.13", "psycopg[binary]>=3.2", "pgvector>=0.3"]  # phase 2
 api = ["fastapi>=0.115", "uvicorn[standard]>=0.32", "pydantic>=2.9"]                 # phase 10
@@ -58,3 +60,4 @@ addopts = "-q --strict-markers"
 [tool.coverage.run]
 source = ["apex"]
 branch = true
+
