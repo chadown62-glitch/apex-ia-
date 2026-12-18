@@ -56,6 +56,7 @@ READINESS_MODULES = (
     "tests.test_qualification_register",
     "tests.test_qualification_register_report",
     "tests.test_qualification_dashboard",
+    "tests.test_qualification_register_diff",
     "tests.test_readiness_runner",
     "tests.test_review_text_cli",
     "tests.test_shared_context_service",
