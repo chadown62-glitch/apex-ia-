@@ -1,6 +1,6 @@
 # APEX — Catalogue de 50 propositions de développement
 
-**18 décembre 2026.** Proposition de feuille de route, non liste de capacités livrées. Référence : [vision produit](PRODUCT_VISION.md) et ADR-0014. Les travaux expérimentaux existants (PR #33 et #34, programme #35) doivent être qualifiés avant intégration. Les travaux sont soumis aux licences, permissions, isolation et validation existantes.
+**18 décembre 2026.** Catalogue des 50 propositions approuvées par l'utilisateur, non liste de capacités livrées. Voir le [plan d'exécution et de recette](DELIVERY_PLAN_50.md). Référence : [vision produit](PRODUCT_VISION.md) et ADR-0014. Les travaux expérimentaux existants (PR #33 et #34, programme #35) doivent être qualifiés avant intégration. Les travaux sont soumis aux licences, permissions, isolation et validation existantes.
 
 P0 : fondations et qualification prioritaire ; P1 : enrichissement ; P2 : recherche ou module plus dépendant des ressources. Les priorités sont proposées et non un engagement de livraison. Les boucles restent bornées et les actions externes ne sont pas déclenchées automatiquement par la notation.
 
