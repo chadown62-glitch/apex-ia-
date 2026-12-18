@@ -21,5 +21,6 @@ class ReadinessRunnerTests(unittest.TestCase):
                      "tests.test_adapter_integrity", "tests.test_adapter_integrity_cli",
                      "tests.test_adapter_compatibility", "tests.test_repeated_acceptance",
                      "tests.test_repeated_acceptance_cli", "tests.test_retention_audit",
-                     "tests.test_judge_panel_audit", "tests.test_qualification_register_report"):
+                     "tests.test_judge_panel_audit", "tests.test_qualification_register_report",
+                     "tests.test_qualification_dashboard"):
             self.assertIn(name, READINESS_MODULES)
