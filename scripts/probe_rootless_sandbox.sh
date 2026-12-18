@@ -102,8 +102,9 @@ else
     echo "scope=$rel controllers=[$(cat $cg/cgroup.controllers)] type=$(cat $cg/cgroup.type) procs=$(wc -l <$cg/cgroup.procs) subtree=[$(cat $cg/cgroup.subtree_control)]"
     # the scope itself holds this shell: move it to a leaf before delegating
     mkdir "$cg/leaf" "$cg/probe" || { echo "setup=FAIL mkdir"; exit; }
-    err=$( { echo "$BASHPID" >"$cg/leaf/cgroup.procs"; } 2>&1 ) || {
-      echo "setup=FAIL move:[$err] leaf_type=$(cat $cg/leaf/cgroup.type 2>&1) members=[$(tr "\n" , <$cg/cgroup.procs)] self=$BASHPID"; exit; }
+    # write from THIS shell (never from a $(...) subshell, whose pid differs)
+    if ! echo $$ >"$cg/leaf/cgroup.procs"; then echo "setup=FAIL move self=$$"; exit; fi
+    echo "remaining_in_scope=[$(tr "\n" , <"$cg/cgroup.procs")]"
     for c in cpu memory pids; do echo "+$c" >"$cg/cgroup.subtree_control" 2>/dev/null && echo "enable_$c=ok" || echo "enable_$c=FAIL"; done
     echo 33554432 >"$cg/probe/memory.max" 2>/dev/null && echo memory.max=ok || echo memory.max=FAIL
     echo 8 >"$cg/probe/pids.max" 2>/dev/null && echo pids.max=ok || echo pids.max=FAIL
