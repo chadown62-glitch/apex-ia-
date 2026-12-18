@@ -27,7 +27,7 @@ périmètre de cette étape.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from apex.memory.model import (
     MemoryKind,
@@ -40,6 +40,9 @@ from apex.memory.model import (
 from apex.memory.repository import MemoryRepository
 from apex.policy.engine import PolicyEngine
 from apex.policy.model import Action, Subject
+
+if TYPE_CHECKING:
+    from apex.memory_context import ContextSelection
 
 
 def _utcnow() -> datetime:
@@ -156,6 +159,37 @@ class MemoryService:
     def read_shared(self, *, requested_by: Subject, limit: int = 200) -> list[MemoryRecord]:
         self.policy.authorize(requested_by, Action.READ_SHARED_MEMORY)
         return self._repo.list_records(visibility=MemoryVisibility.SHARED.value, limit=limit)
+
+    def select_shared_context(
+        self, *, requested_by: Subject, domain: str, query: str,
+        char_budget: int = 4096, max_items: int = 5, max_records: int = 1000,
+    ) -> ContextSelection:
+        """Conservative read-only retrieval through the existing shared-memory policy.
+
+        Only isolated shared semantic roots are eligible. Related or revised
+        records need a separate complete authorized graph implementation.
+        A bounded incomplete read never produces a partial relevance result.
+        """
+        self.policy.authorize(requested_by, Action.READ_SHARED_MEMORY)
+        from apex.memory_context import ContextSelection, select_context
+
+        if type(max_records) is not int or not 1 <= max_records <= 10000:
+            raise ValueError("invalid snapshot limit")
+        now = _utcnow()
+        # Validate request parameters before touching storage.
+        select_context((), (), domain=domain, query=query, now=now,
+                       char_budget=char_budget, max_items=max_items)
+        rows = self._repo.list_shared_context_roots(domain=domain, limit=max_records + 1)
+        if len(rows) > max_records:
+            return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
+        # Defense in depth: never hand private or graph-linked content to the
+        # context selector, even if a repository implementation is incorrect.
+        if any(row.visibility != MemoryVisibility.SHARED or row.domain != domain
+               or row.kind != MemoryKind.SEMANTIC or row.supersedes_id is not None
+               for row in rows):
+            return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
+        return select_context(rows, (), domain=domain, query=query, now=now,
+                              char_budget=char_budget, max_items=max_items)
 
     # -- relations SUPPORTS/CONTRADICTS --------------------------------------
 

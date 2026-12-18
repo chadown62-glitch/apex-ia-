@@ -1,6 +1,6 @@
 """Run the explicitly maintained APEX readiness regression subset.
 
-Requires Python 3.12+ and the normal PyYAML dependency. Does not claim full
+Requires Python 3.12+ and PyYAML; SQLAlchemy enables SQLite memory integration. Does not claim full
 repository coverage or real model inference; loopback HTTP fixtures are used.
 """
 from __future__ import annotations
@@ -47,6 +47,8 @@ READINESS_MODULES = (
     "tests.test_qualification_register",
     "tests.test_readiness_runner",
     "tests.test_review_text_cli",
+    "tests.test_shared_context_service",
+    "tests.test_shared_context_sqlite",
     "tests.test_skills_model",
     "tests.test_specialties",
     "tests.test_stattest",
