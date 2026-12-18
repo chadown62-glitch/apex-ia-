@@ -124,7 +124,11 @@ class EndToEndCLI(unittest.TestCase):
     def test_workflow_end_to_end(self):
         baseline = self.qualify()
         self.assertEqual(baseline.returncode, 0, baseline.stderr)
-        self.assertEqual(json.loads(baseline.stdout)["passed"], 4)
+        report = json.loads(baseline.stdout)
+        self.assertEqual(report["passed"], 4)
+        self.assertEqual(report["measurements"]["completed_calls"], 4)
+        self.assertEqual(report["measurements"]["completion_tokens"]["status"], "unknown")
+        self.assertEqual(report["measurements"]["wall_time_s"]["status"], "real")
         self.server.fail = True
         candidate = self.qualify()
         self.assertEqual(candidate.returncode, 1, candidate.stderr)
