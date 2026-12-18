@@ -5,9 +5,10 @@ A pass measures these cases, not general intelligence or APEX integration.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from time import perf_counter
 
 
@@ -27,6 +28,13 @@ CASES = (
     Case("unknown", "Le seul fait fourni est : P = 17. Quelle est la valeur de Q ? "
          "Si elle n'est pas donnée, réponds uniquement INCONNU.", "INCONNU"),
 )
+
+
+def suite_fingerprint() -> str:
+    """Identify exact case data; evaluator behavior is versioned by schema."""
+    payload = json.dumps([asdict(case) for case in CASES], sort_keys=True,
+                         separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
 
 
 def _matches(case: Case, response: str) -> bool:
@@ -79,6 +87,7 @@ def evaluate_model(
     return {
         "schema": "apex.model-acceptance.v1",
         "model": expected_model,
+        "suite_sha256": suite_fingerprint(),
         "passed": sum(row["status"] == "PASS" for row in rows),
         "total": len(CASES),
         "cases": rows,

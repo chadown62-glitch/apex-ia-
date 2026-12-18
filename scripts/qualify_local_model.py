@@ -34,6 +34,8 @@ def main() -> int:
 
     report = evaluate_model(args.model, generate)
     report["backend"] = args.backend
+    report["settings"] = {"context": args.context, "timeout": args.timeout,
+                          "max_tokens": 256, "temperature": 0.0}
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["success"] else 1
 
