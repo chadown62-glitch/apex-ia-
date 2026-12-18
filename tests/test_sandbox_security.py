@@ -15,6 +15,7 @@ import os
 import subprocess
 import unittest
 
+from apex.sandbox.detect import V2_PARENT
 from apex.errors import IsolationUnavailable
 from apex.sandbox.linux_namespace import LinuxNamespaceSandbox
 from apex.sandbox.model import (
@@ -194,10 +195,14 @@ class TestResourceLimits(unittest.TestCase):
         cgroup_name = "apex_test_cpu_quota"
         paths = self.sandbox._create_cgroups(cgroup_name, spec)
         try:
-            with open(os.path.join(paths["cpu"], "cpu.cfs_quota_us")) as fh:
-                quota = int(fh.read().strip())
-            with open(os.path.join(paths["cpu"], "cpu.cfs_period_us")) as fh:
-                period = int(fh.read().strip())
+            if "unified" in paths:  # cgroups v2 : « quota période » dans cpu.max
+                with open(os.path.join(paths["unified"], "cpu.max")) as fh:
+                    quota, period = (int(v) for v in fh.read().split())
+            else:
+                with open(os.path.join(paths["cpu"], "cpu.cfs_quota_us")) as fh:
+                    quota = int(fh.read().strip())
+                with open(os.path.join(paths["cpu"], "cpu.cfs_period_us")) as fh:
+                    period = int(fh.read().strip())
             self.assertAlmostEqual(quota / period, 0.5, places=2)
         finally:
             self.sandbox._cleanup_cgroups(paths)
@@ -217,9 +222,9 @@ class TestCleanupAndNoLeaks(unittest.TestCase):
         self.sandbox = LinuxNamespaceSandbox()
 
     def _cgroup_dir_count(self) -> int:
+        # v1 : un répertoire par contrôleur ; v2 : le parent unifié du Sandbox.
         total = 0
-        for controller in ("cpu", "memory", "pids"):
-            base = f"/sys/fs/cgroup/{controller}"
+        for base in ("/sys/fs/cgroup/cpu", "/sys/fs/cgroup/memory", "/sys/fs/cgroup/pids", V2_PARENT):
             if os.path.isdir(base):
                 total += len([d for d in os.listdir(base) if d.startswith("apex_")])
         return total
