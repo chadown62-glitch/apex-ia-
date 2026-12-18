@@ -82,7 +82,7 @@ Les dépendances sont des identifiants de proposition, non des permissions. Les 
 
 ## Première recette modèle (présente dans cette PR)
 
-`apex/model_acceptance.py` et `scripts/qualify_local_model.py` évaluent quatre tâches synthétiques fixes via le fournisseur Ollama existant : calcul, JSON strict, extraction et abstention. L'identité renvoyée doit correspondre exactement au tag sélectionné. Aucun texte généré n'est exécuté ou conservé dans le rapport. Le script ne réalise ni entraînement, ni test de mémoire, ni mesure matérielle globale. 8 tests locaux sur doubles réussis, pas de modèle réel chargé ici.
+`apex/model_acceptance.py` et `scripts/qualify_local_model.py` évaluent quatre tâches synthétiques fixes via le fournisseur Ollama existant : calcul, JSON strict, extraction et abstention. L'identité renvoyée doit correspondre exactement au tag sélectionné. Aucun texte généré n'est exécuté ou conservé dans le rapport. Le script ne réalise ni entraînement, ni test de mémoire, ni mesure matérielle globale. 8 tests locaux initiaux sur doubles réussis, pas de modèle réel chargé ici.
 
 Sur le PC cible, dans le dépôt contenant les fichiers de cette PR, utiliser le runtime Ollama local configuré, puis lancer :
 
@@ -91,6 +91,6 @@ ollama list
 PYTHONPATH=. python scripts/qualify_local_model.py --model TAG_EXACT --timeout 120
 ```
 
-Remplacer TAG_EXACT par un tag réellement disponible de Qwen ou GPT-OSS. Le script retourne 0 seulement si les quatre tâches passent. Il ne valide pas les 50 fonctions. LM Studio n'est pas raccordé par ce script : l'adaptateur doit être développé et testé séparément. Le test doit rester local et ne nécessite aucune clé externe.
+Remplacer TAG_EXACT par un tag réellement disponible de Qwen ou GPT-OSS. Le script retourne 0 seulement si les quatre tâches passent. Il ne valide pas les 50 fonctions. Le diagnostic LM Studio a été ajouté dans le lot suivant (voir [rapport E096](READINESS_E096.md)). Il ne remplace pas le fournisseur central ModelProvider. Le test doit rester local et ne nécessite aucune clé externe.
 
 **Fine-tuning :** préparer un corpus de démonstration autorisé et séparé des tests, choix de modèle compatible, préflight matériel, adaptation LoRA/QLoRA testée d'abord sur petite taille. Aucun entraînement de production n'est lancé ici. La cible matérielle connue est 8 Go VRAM / 16 Go RAM annoncés ; mesurer avant de choisir la taille.
