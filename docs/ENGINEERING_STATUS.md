@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -24,7 +24,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Model portability | Ollama and local LM Studio text provider | Local HTTP fixtures; historical Ollama tests; existing mission path with service double | Real model, OS and runtime validation |
 | Model evaluation | Fixed acceptance cases, complete-response protocol v2, paired comparisons, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
 | Semantic memory | Verified-record lexical selection, labelled recall evaluator and conservative shared-memory service access | Revision, contradiction, expiry, budget, recall and policy/service fixtures; SQLite tests passed on Linux and Windows | Full shared graph retrieval, PostgreSQL and real workload validation, semantic/vector retrieval |
-| Fine-tuning | Grouped split, immutable adapter plan, corpus integrity and declared-memory preflight | Leakage and digest tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
+| Fine-tuning | Grouped split, immutable adapter plan, corpus integrity and declared-memory preflight CLI | Leakage and digest tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
 | Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
 | Goal/quality engine | Deterministic quality/evidence contracts integrated into candidate; fixed judge qualification and offline text review CLI | E095, E105 and E106–E108 tests | Independent judge calibration on real models; integrated product/runtime validation |
 | Release assurance | Declared evidence register, strict regression comparison and local qualification receipt | Unit and fixture tests; focused Linux and Windows CI passed | Full repository CI, database and target-machine acceptance, review and merge |
@@ -35,7 +35,7 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**Latest test evidence:** E119 local readiness: 492 executed, 486 passed, six skipped (five SQLite without local SQLAlchemy, one real Ollama). No observed failure in that subset. Hosted [E117–E118 CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268040018) at c8f28aef95bbfaaa850ccaf3b7f6945de6e6c681 passed focused tests on Linux and Windows: 489 executed, 488 passed and one skipped per OS. Hosted E119 verification remains separate. The E117–E118 hosted full discovery compared 1,260 candidate tests vs 1,025 on the PR base and found exactly the same 65 failure/error identities (31 failures, 34 errors, 78 skipped on both). Full discovery is not green; runner isolation remains a blocker.
+**Latest test evidence:** E120 local readiness: 498 executed, 492 passed, six skipped (five SQLite without local SQLAlchemy, one real Ollama). No observed failure in that subset. Hosted [E119 CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268422575) at f6a75a95f3ccac9646e31b32e90aca2ecf7faa54 passed both focused jobs: 492 tests executed, 491 passed and one skipped per OS. Full discovery compared 1,263 candidate tests vs 1,025 on the PR base and found exactly the same 65 failure/error identities (31 failures, 34 errors, 78 skipped on both). Full discovery is not green; runner isolation remains a blocker. E120 hosted results require separate verification.
 
 ## Chronological engineering log
 
@@ -57,6 +57,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E116 | Policy-gated, read-only shared context through the existing repository | [E116](READINESS_E116.md) |
 | E117–E118 | Strict non-streaming Ollama response integrity and completion-aware model qualification | [E117–E118](READINESS_E117_E118.md) |
 | E119 | Linear revision-conflict propagation with equivalence tests | [E119](READINESS_E119.md) |
+| E120 | Offline CLI binding a prepared fine-tuning plan, corpus and memory snapshot | [E120](READINESS_E120.md) |
 
 ## Quality policy
 

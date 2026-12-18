@@ -22,6 +22,6 @@ Three new tests cover:
 Local focused readiness: 492 executed, 486 passed, six skipped (five SQLite
 without local SQLAlchemy, one real Ollama), zero failures and errors. The
 targeted context/recall/service suite passed 30 tests; Python compilation
-passed. Hosted CI and real workload performance remain to be verified.
+passed. [Hosted CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268422575) at f6a75a95f3ccac9646e31b32e90aca2ecf7faa54 passed both focused jobs: 492 executed, 491 passed, one real Ollama skipped per OS. Full discovery compared 1,263 candidate tests with 1,025 on the PR base, with exactly the same 65 failure/error identities on both (31 failures, 34 errors, 78 skipped). Real workload performance remains unverified.
 
 See [engineering status](ENGINEERING_STATUS.md).

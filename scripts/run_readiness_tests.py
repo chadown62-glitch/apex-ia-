@@ -12,6 +12,7 @@ READINESS_MODULES = (
     "tests.test_acceptance_comparison",
     "tests.test_adapter_manifest",
     "tests.test_adapter_preflight",
+    "tests.test_adapter_preflight_cli",
     "tests.test_agents_model",
     "tests.test_competency_profile",
     "tests.test_confidence_calibrator",

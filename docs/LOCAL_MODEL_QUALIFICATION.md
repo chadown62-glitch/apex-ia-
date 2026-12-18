@@ -76,7 +76,12 @@ checks the declared identity and required measurements. It is not authenticated
 and does not prove that the declared reports came from the same machine/build.
 It never qualifies a production feature or guarantees model/training fit.
 
-## 5. Before claiming readiness
+## 5. Check a planned fine-tuning workload
+
+See [offline adapter preflight](READINESS_E120.md) for the local JSON CLI.
+This only tests corpus integrity and declared memory budgets; it never trains.
+
+## 6. Before claiming readiness
 
 - Record the actual model ID, runtime version, build and test environment.
 - Run a larger independent evaluation, including domain-specific and recall cases.
