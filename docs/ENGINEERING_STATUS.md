@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-18 · Latest candidate: E114**
+**Last updated: 2026-12-18 · Latest candidate: E115**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -35,7 +35,7 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**Latest test evidence:** 471 tests executed locally, 470 passed, 1 skipped (real Ollama unavailable). No observed failure in the tested subset. [Focused Linux and Windows CI run](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50265523104) passed on commit 220299402bfdb30413ea30d8390d779ab32eb425, with 471 executed, 470 passed and one skipped per OS. Full repository CI remains unverified.
+**Latest test evidence:** 471 tests executed locally, 470 passed, 1 skipped (real Ollama unavailable). No observed failure in the tested subset. [Focused Linux and Windows CI run](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50265523104) passed on commit 220299402bfdb30413ea30d8390d779ab32eb425, with 471 executed, 470 passed and one skipped per OS. Official full discovery is now exercised on hosted Linux: 1,242 tests executed, 31 failure entries, 34 error entries and 78 skipped. Full discovery is not green. The runner reports insufficient isolation; PR-base comparison is required before attributing failures as regressions. See E115.
 
 ## Chronological engineering log
 
@@ -53,6 +53,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E109–E110 | Local-test receipt and corpus/resource preflight | [E109–E110](READINESS_E109_E110.md) |
 | E111–E113 | Package discovery fix, explicit regression suite, mission provider wiring and state correction | [E111–E113](READINESS_E111_E113.md) |
 | E114 | Cross-platform focused CI, Linux and Windows successful | [E114](READINESS_E114.md) |
+| E115 | Official full repository discovery; hosted runner isolation blocker and baseline comparison | [E115](READINESS_E115.md) |
 
 ## Quality policy
 
