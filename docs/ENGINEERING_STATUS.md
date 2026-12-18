@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-18 · Latest candidate: E124 (stacked review branch)**
+**Last updated: 2026-12-18 · Latest candidate: E125 (stacked review branch)**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -26,7 +26,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Semantic memory | Verified-record lexical selection, labelled recall evaluator and conservative shared-memory service access | Revision, contradiction, expiry, budget, recall and policy/service fixtures; SQLite tests passed on Linux and Windows | Full shared graph retrieval, PostgreSQL and real workload validation, semantic/vector retrieval |
 | Fine-tuning | Grouped split, immutable adapter plan, corpus integrity, declared-memory preflight CLI and read-only adapter digest and declared metadata compatibility checks | Leakage, digest and CLI tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
 | Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
-| Goal/quality engine | Deterministic quality/evidence contracts integrated into candidate; fixed judge qualification and offline text review CLI | E095, E105 and E106–E108 tests | Independent judge calibration on real models; integrated product/runtime validation |
+| Goal/quality engine | Deterministic quality/evidence contracts integrated into candidate; fixed judge qualification, descriptive panel audit and offline text review CLI | E095, E105 and E106–E108 tests | Independent judge calibration on real models; integrated product/runtime validation |
 | Release assurance | Declared evidence register, strict regression comparison and local qualification receipt | Unit and fixture tests; focused Linux and Windows CI passed | Full repository CI, database and target-machine acceptance, review and merge |
 
 **Release status:** 50 proposals approved for development; 25 targeted for the first
@@ -35,7 +35,13 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**E124 selected local evidence:** 151 tests passed, eight new retention audit tests versus E123. Hosted CI and actual catastrophic-forgetting evidence pending.
+**E125 hosted evidence:** Ubuntu and Windows focused readiness each executed 575, passed 574, skipped one. Full Linux 1,346 candidate vs 1,333 exact base; identical 65 failure/error identities. [Run 50307109071](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50307109071), code commit 2e42c12.
+
+**E125 selected local evidence:** 180 tests passed, including 13 new panel audit tests and 16 original judge tests added to the selected scope relative to E124. Real judge calibration pending.
+
+**E124 hosted evidence:** Ubuntu and Windows focused readiness each executed 562, passed 561, skipped one. Full Linux 1,333 candidate vs 1,325 exact base; identical 65 failure/error identities. [Run 50306573600](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50306573600).
+
+**E124 selected local evidence:** 151 tests passed, eight new retention audit tests versus E123. Actual catastrophic-forgetting evidence pending.
 
 **E123 hosted evidence:** Ubuntu and Windows focused readiness each executed 554, passed 553, skipped one. Full Linux 1,325 candidate vs 1,308 exact base; identical 65 failure/error identities. [Run 50306137639](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50306137639).
 
@@ -47,7 +53,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 
 **E121 hosted evidence:** Ubuntu and Windows focused readiness each executed 519, passed 518, skipped one. Full Linux candidate discovery 1,290 vs exact PR base 1,269; identical 65 failure/error identities. [Run 50304926720](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50304926720).
 
-**E121 selected local evidence:** 108 tests passed, including 21 new tests, on the pinned E120 source subset. Complete repository CI and target model acceptance are pending. Claude’s separate draft PR #39 reports successful full Linux discovery on its experimental runner (1,270 executed, 78 skipped); its changes are not merged here.
+**E121 selected local evidence:** 108 tests passed, including 21 new tests, on the pinned E120 source subset. Complete repository CI and target model acceptance are pending. Claude’s separate draft PR #39 has a verified experimental Linux run at 4c4a3fa: 1,284 executed, 1,206 passed, 78 skipped ([run 50306731787](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50306731787)). Its changes are not merged here; WSL2 acceptance and containment review remain separate.
 
 **Prior test evidence:** E120 local readiness: 498 executed, 492 passed, six skipped (five SQLite without local SQLAlchemy, one real Ollama). No observed failure in that subset. Hosted [E119 CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268422575) at f6a75a95f3ccac9646e31b32e90aca2ecf7faa54 passed both focused jobs: 492 tests executed, 491 passed and one skipped per OS. Full discovery compared 1,263 candidate tests vs 1,025 on the PR base and found exactly the same 65 failure/error identities (31 failures, 34 errors, 78 skipped on both). Full discovery is not green; runner isolation remains a blocker. E120 hosted results require separate verification.
 
@@ -76,6 +82,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E122 | Explicit declared adapter/base compatibility with unknown/mismatch handling | [E122](READINESS_E122.md) |
 | E123 | Repeated paired fixed-case comparisons with explicit unknown and regression counts | [E123](READINESS_E123.md) |
 | E124 | Fixed-case retention transition audit, explicit denominator and unknown handling | [E124](READINESS_E124.md) |
+| E125 | Offline judge-panel agreement and shared-error audit on frozen labels | [E125](READINESS_E125.md) |
 
 ## Quality policy
 
@@ -90,3 +97,6 @@ PR #34's four source/test files are now also carried into the candidate unchange
 This page is the current English overview. Earlier French research and architecture
 records are retained as historical evidence rather than silently rewritten. Update
 this status, the matching milestone report and the PR after every tested lot.
+
+Coordination: [issue #38](https://github.com/chadown62-glitch/apex-ia-/issues/38).
+E121–E125 are stacked review candidates: PRs #41, #42, #43, #44, #46; 77 new tests, 180 selected local tests passed. No changed-path intersection with Claude’s PRs #39/#40 was observed during the coordination check. No candidate has been merged into main or declared production-qualified.

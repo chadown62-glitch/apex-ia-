@@ -33,6 +33,7 @@ READINESS_MODULES = (
     "tests.test_hypothesis_generator",
     "tests.test_inference_metrics",
     "tests.test_judge_calibration",
+    "tests.test_judge_panel_audit",
     "tests.test_judge_qualification",
     "tests.test_lmstudio_provider",
     "tests.test_local_model_probe",
