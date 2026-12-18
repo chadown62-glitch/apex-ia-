@@ -88,7 +88,8 @@ Commands listed in architecture §52 will appear when their subsystem exists.
 ## Development
 
 ```bash
-make test      # full suite, standard library only
+make test-readiness # targeted readiness regression suite
+make test      # full repository suite (install required optional extras)
 make lint      # ruff
 make types     # mypy
 make gate      # phase quality gate

@@ -184,7 +184,14 @@ def generate_mission_response(
 
     mission = mission_service.mark_running(mission_id, requested_by=requested_by)
 
-    resolved_provider = model_provider or get_default_model_provider(endpoint)
+    # The factory may reject invalid backend configuration (e.g. a nonlocal
+    # LM Studio endpoint). At this point the mission is already RUNNING:
+    # close it explicitly without persisting user-supplied endpoint details.
+    try:
+        resolved_provider = model_provider or get_default_model_provider(endpoint)
+    except ValueError:
+        return mission_service.mark_failed(mission_id, error="invalid model provider configuration")
+
     resolved_prompt = prompt if prompt is not None else mission.objective
 
     request = GenerationRequest(
@@ -200,4 +207,7 @@ def generate_mission_response(
         # borné — sûr à stocker tel quel dans `Mission.error`.
         return mission_service.mark_failed(mission_id, error=str(exc))
 
+    # A provider must not substitute a different model and still reach review.
+    if result.model_used != endpoint.served_model:
+        return mission_service.mark_failed(mission_id, error="returned model identity differs")
     return mission_service.mark_review(mission_id, result=result.text)

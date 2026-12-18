@@ -4,7 +4,7 @@
 # sur un environnement où les dépendances de développement ne sont pas
 # installées. C'est la même contrainte que pour le doctor.
 
-.PHONY: help up down launch launch-stop test test-pytest lint types doctor gate clean
+.PHONY: help up down launch launch-stop test test-readiness test-pytest lint types doctor gate clean
 
 help:
 	@grep -E '^[a-z-]+:.*?# ' $(MAKEFILE_LIST) | sed 's/:.*# /\t/'
@@ -24,6 +24,9 @@ launch-stop:     # arrête l'infra démarrée par `make launch` (jamais une infr
 
 test:            # suite de tests, stdlib uniquement
 	python -m unittest discover -s tests -t . -v
+
+test-readiness:  # targeted readiness regression suite, no database extra required
+	python -m scripts.run_readiness_tests
 
 test-pytest:     # même suite via pytest (nécessite l'extra dev)
 	pytest

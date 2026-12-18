@@ -8,7 +8,7 @@ from pathlib import Path
 from apex.hardware_snapshot import _memory
 from apex.qualification_receipt import hardware_available, make_receipt
 from apex.qualification_register import Scope
-from test_acceptance_comparison import report
+from tests.test_acceptance_comparison import report
 
 
 def hardware():

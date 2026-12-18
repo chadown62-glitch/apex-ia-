@@ -2,7 +2,7 @@ import unittest
 
 from apex.memory_context import ContextItem, ContextSelection
 from apex.memory_recall_eval import RecallExpectation, evaluate_recall
-from test_memory_context import record, select
+from tests.test_memory_context import record, select
 from apex.memory.model import VerificationStatus
 
 

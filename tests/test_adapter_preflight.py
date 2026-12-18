@@ -2,8 +2,8 @@ import unittest
 from dataclasses import replace
 
 from apex.adapter_preflight import preflight
-from test_corpus_preflight import setup
-from test_qualification_receipt import hardware
+from tests.test_corpus_preflight import setup
+from tests.test_qualification_receipt import hardware
 
 
 def check(**params):

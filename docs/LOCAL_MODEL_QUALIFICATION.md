@@ -3,6 +3,16 @@
 Use this guide on the intended PC from the repository root, with the candidate
 branch checked out. These commands do not install or train a model.
 
+## 0. Run the readiness regression suite
+
+From the repository root with Python 3.12+ and PyYAML installed:
+
+```powershell
+python -m scripts.run_readiness_tests
+```
+
+This runs an explicit, tested subset using package-qualified module names. It includes local HTTP fixtures, historical pure-module tests and a service-double mission integration. It is not the full repository suite or real inference.
+
 ## 1. Inspect available hardware
 
 ```powershell

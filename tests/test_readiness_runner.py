@@ -1,0 +1,21 @@
+import importlib.util
+import unittest
+
+from scripts.run_readiness_tests import READINESS_MODULES
+
+
+class ReadinessRunnerTests(unittest.TestCase):
+    def test_explicit_unique_package_names(self):
+        self.assertEqual(len(READINESS_MODULES), len(set(READINESS_MODULES)))
+        self.assertTrue(all(name.startswith("tests.test_") for name in READINESS_MODULES))
+
+    def test_modules_present(self):
+        for name in READINESS_MODULES:
+            with self.subTest(module=name):
+                self.assertIsNotNone(importlib.util.find_spec(name))
+
+    def test_required_readiness_coverage(self):
+        for name in ("tests.test_model_acceptance", "tests.test_lmstudio_provider",
+                     "tests.test_memory_recall_eval", "tests.test_goal_quality",
+                     "tests.test_qualification_receipt", "tests.test_adapter_preflight"):
+            self.assertIn(name, READINESS_MODULES)
