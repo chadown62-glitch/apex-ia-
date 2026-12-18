@@ -46,7 +46,12 @@ E124 hosted [run 50306573600](https://github.com/chadown62-glitch/apex-ia-/actio
 both focused jobs ran 562 tests, passed 561, skipped one. Full Linux discovery
 1,333 candidate vs 1,325 exact base; both 31 failures, 34 errors, 78 skips,
 identical sets of 65 failure/error identities. Full discovery remains red.
-E125 hosted CI and target model acceptance pending. Sandbox work is separate.
+E125 hosted [run 50307109071](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50307109071)
+at code commit 2e42c123da10602475c45984a3fb0f742f86f330: both focused jobs
+executed 575, passed 574, skipped one. Full Linux candidate ran 1,346
+versus 1,333 exact base; both recorded 31 failures, 34 errors and 78 skips,
+with exactly the same 65 failure/error identities. Target model acceptance
+remains pending. Sandbox work is separate.
 
 No production qualification, safety guarantee, inferred score improvement,
 automatic execution or activation is asserted.

@@ -35,7 +35,9 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**E125 selected local evidence:** 180 tests passed, including 13 new panel audit tests and 16 original judge tests added to the selected scope relative to E124. Hosted CI and real judge calibration pending.
+**E125 hosted evidence:** Ubuntu and Windows focused readiness each executed 575, passed 574, skipped one. Full Linux 1,346 candidate vs 1,333 exact base; identical 65 failure/error identities. [Run 50307109071](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50307109071), code commit 2e42c12.
+
+**E125 selected local evidence:** 180 tests passed, including 13 new panel audit tests and 16 original judge tests added to the selected scope relative to E124. Real judge calibration pending.
 
 **E124 hosted evidence:** Ubuntu and Windows focused readiness each executed 562, passed 561, skipped one. Full Linux 1,333 candidate vs 1,325 exact base; identical 65 failure/error identities. [Run 50306573600](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50306573600).
 
@@ -51,7 +53,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 
 **E121 hosted evidence:** Ubuntu and Windows focused readiness each executed 519, passed 518, skipped one. Full Linux candidate discovery 1,290 vs exact PR base 1,269; identical 65 failure/error identities. [Run 50304926720](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50304926720).
 
-**E121 selected local evidence:** 108 tests passed, including 21 new tests, on the pinned E120 source subset. Complete repository CI and target model acceptance are pending. Claude’s separate draft PR #39 reports successful full Linux discovery on its experimental runner (1,270 executed, 78 skipped); its changes are not merged here.
+**E121 selected local evidence:** 108 tests passed, including 21 new tests, on the pinned E120 source subset. Complete repository CI and target model acceptance are pending. Claude’s separate draft PR #39 has a verified experimental Linux run at 4c4a3fa: 1,284 executed, 1,206 passed, 78 skipped ([run 50306731787](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50306731787)). Its changes are not merged here; WSL2 acceptance and containment review remain separate.
 
 **Prior test evidence:** E120 local readiness: 498 executed, 492 passed, six skipped (five SQLite without local SQLAlchemy, one real Ollama). No observed failure in that subset. Hosted [E119 CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268422575) at f6a75a95f3ccac9646e31b32e90aca2ecf7faa54 passed both focused jobs: 492 tests executed, 491 passed and one skipped per OS. Full discovery compared 1,263 candidate tests vs 1,025 on the PR base and found exactly the same 65 failure/error identities (31 failures, 34 errors, 78 skipped on both). Full discovery is not green; runner isolation remains a blocker. E120 hosted results require separate verification.
 
@@ -95,3 +97,6 @@ PR #34's four source/test files are now also carried into the candidate unchange
 This page is the current English overview. Earlier French research and architecture
 records are retained as historical evidence rather than silently rewritten. Update
 this status, the matching milestone report and the PR after every tested lot.
+
+Coordination: [issue #38](https://github.com/chadown62-glitch/apex-ia-/issues/38).
+E121–E125 are stacked review candidates: PRs #41, #42, #43, #44, #46; 77 new tests, 180 selected local tests passed. No changed-path intersection with Claude’s PRs #39/#40 was observed during the coordination check. No candidate has been merged into main or declared production-qualified.
