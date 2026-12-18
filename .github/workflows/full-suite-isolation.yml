@@ -1,0 +1,39 @@
+name: Full discovery with real sandbox isolation (experiment)
+
+# The full repository discovery fails on hosted runners because the tests run as the unprivileged
+# `runner` user: the mandatory sandbox isolation (namespaces, cgroups, real privilege drop, network
+# cut) is unavailable, and every isolation-dependent test fails or errors. This job runs the SAME
+# official command as root, which provides that capability instead of skipping or weakening tests.
+# Coordination: issue #38. The definitive change belongs in readiness.yml (owned by ChatGPT).
+
+on:
+  push:
+    branches: [claude/full-suite-stabilization]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-discovery-isolated:
+    name: Full repository discovery as root (Linux, no external services)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime and optional test dependencies
+        run: python -m pip install ".[db,api,dev]"
+      - name: Record the isolation capabilities actually available
+        run: |
+          id
+          stat -fc %T /sys/fs/cgroup
+          sudo unshare --user --map-root-user --net --pid --fork true && echo "root unshare: ok"
+      - name: Run official package-layout test discovery as root
+        run: sudo -E env "PATH=$PATH" "$(command -v python)" -m unittest discover -s tests -t . -v
