@@ -27,3 +27,31 @@ jobs:
         with:
           name: rootless-probe-${{ matrix.os }}
           path: probe-${{ matrix.os }}.txt
+
+  probe-with-apparmor-profile:
+    # One-time ROOT setup that an owner would perform at install time (a
+    # dedicated unshare copy + an AppArmor profile granting `userns` to that
+    # path only), then the SAME probe as the unprivileged runner user.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: One-time install-time setup (root, simulated owner action)
+        run: |
+          sudo install -D -m 0755 /usr/bin/unshare /usr/local/libexec/apex/apex-unshare
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' \
+            'profile apex-unshare /usr/local/libexec/apex/apex-unshare flags=(unconfined) {' \
+            '  userns,' '}' | sudo tee /etc/apparmor.d/apex-unshare
+          sudo apparmor_parser -r /etc/apparmor.d/apex-unshare
+      - name: Probe as the unprivileged runner user, through the profiled binary
+        env:
+          APEX_UNSHARE: /usr/local/libexec/apex/apex-unshare
+        run: bash scripts/probe_rootless_sandbox.sh | tee probe-apparmor-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootless-probe-apparmor-${{ matrix.os }}
+          path: probe-apparmor-${{ matrix.os }}.txt

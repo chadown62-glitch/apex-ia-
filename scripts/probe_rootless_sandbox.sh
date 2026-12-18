@@ -10,6 +10,9 @@
 # Output: one line per probe, `probe=<name> result=<PASS|FAIL|NA> detail=<text>`.
 # Exit code is always 0: this is a measurement, not a gate.
 set -u
+# Optional: a dedicated unshare binary covered by an AppArmor profile that
+# grants `userns` (Ubuntu >= 23.10 restricts unprivileged user namespaces).
+UNSHARE=${APEX_UNSHARE:-unshare}
 
 emit() { printf 'probe=%s result=%s detail=%s\n' "$1" "$2" "$3"; }
 run_ok() { "$@" >/dev/null 2>&1; }
@@ -22,7 +25,7 @@ emit context.uid "NA" "uid=$(id -u) user=$(id -un)"
 emit context.kernel "NA" "$(uname -r)"
 emit context.cgroupfs "NA" "$(stat -fc %T /sys/fs/cgroup 2>/dev/null)"
 emit context.self_cgroup "NA" "$(tr '\n' ' ' </proc/self/cgroup)"
-emit context.util_linux "NA" "$(unshare --version 2>/dev/null | head -1)"
+emit context.unshare "NA" "$UNSHARE: $($UNSHARE --version 2>/dev/null | head -1)"
 for key in kernel/unprivileged_userns_clone user/max_user_namespaces kernel/apparmor_restrict_unprivileged_userns; do
   value=$(cat "/proc/sys/$key" 2>/dev/null || echo absent)
   emit "context.sysctl.${key//\//.}" "NA" "$value"
@@ -32,14 +35,14 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 # -- 1. user namespace --------------------------------------------------------
-if run_ok unshare --user --map-root-user true; then
-  emit userns.basic PASS "unshare --user --map-root-user works"
+if run_ok $UNSHARE --user --map-root-user true; then
+  emit userns.basic PASS "$UNSHARE --user --map-root-user works"
 else
-  emit userns.basic FAIL "$(unshare --user --map-root-user true 2>&1 | head -1)"
+  emit userns.basic FAIL "$($UNSHARE --user --map-root-user true 2>&1 | head -1)"
 fi
 
 # -- 2. the full namespace set used by NAMESPACED, inside a user namespace ------
-NS="unshare --user --map-root-user --mount --pid --net --ipc --uts --fork"
+NS="$UNSHARE --user --map-root-user --mount --pid --net --ipc --uts --fork"
 if run_ok $NS true; then
   emit userns.all_namespaces PASS "user+mount+pid+net+ipc+uts"
 else
@@ -65,7 +68,7 @@ chmod 600 "$SECRET"
 chmod 711 "$TMP"
 # (a) --map-root-user maps only the invoking uid: a "dropped" payload is still
 #     the invoking user on the host and can read that user's private files.
-out=$(unshare --user --map-root-user cat "$SECRET" 2>&1)
+out=$($UNSHARE --user --map-root-user cat "$SECRET" 2>&1)
 [ "$out" = "apex-rootless-probe-secret" ] \
   && emit priv.same_uid_remap_reads_owner_files PASS "confirmed: remap-only payload reads a 0600 file of the invoking user (this is the LOSS to avoid)" \
   || emit priv.same_uid_remap_reads_owner_files FAIL "$out"
@@ -79,8 +82,8 @@ if [ -n "$nm" ]; then
 else
   emit priv.newuidmap FAIL "newuidmap not installed (uidmap package)"
 fi
-if [ -n "$sub" ] && [ -n "$nm" ] && unshare --help 2>&1 | grep -q -- '--map-auto'; then
-  out=$(unshare --user --map-root-user --map-auto setpriv --reuid=1000 --regid=1000 --clear-groups bash -c \
+if [ -n "$sub" ] && [ -n "$nm" ] && $UNSHARE --help 2>&1 | grep -q -- '--map-auto'; then
+  out=$($UNSHARE --user --map-root-user --map-auto setpriv --reuid=1000 --regid=1000 --clear-groups bash -c \
     "cat /proc/self/uid_map | tr -s ' ' | tr '\n' ';'; cat '$SECRET' 2>/dev/null && echo READ || echo DENIED" 2>&1 | tr '\n' ' ')
   case "$out" in
     *DENIED*) emit priv.subuid_drop PASS "dropped to a subordinate uid; owner's 0600 file not readable. maps: $out";;
