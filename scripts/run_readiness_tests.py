@@ -61,6 +61,7 @@ READINESS_MODULES = (
     "tests.test_tokenizer_profile",
     "tests.test_technical_acceptance",
     "tests.test_technical_comparison",
+    "tests.test_target_qualification",
     "tests.test_readiness_runner",
     "tests.test_review_text_cli",
     "tests.test_shared_context_service",
