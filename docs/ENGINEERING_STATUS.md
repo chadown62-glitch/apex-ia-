@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-18 · Latest candidate: E108**
+**Last updated: 2026-12-18 · Latest candidate: E110**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -24,10 +24,10 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Model portability | Ollama and local LM Studio text provider | Local HTTP fixtures; historical Ollama tests | Real model, OS and runtime validation |
 | Model evaluation | Fixed acceptance cases, paired comparisons, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
 | Semantic memory | Verified-record lexical selection and labelled recall evaluator | Revision, contradiction, expiry, budget and recall fixtures | Production storage, authorization, semantic/vector retrieval and real workload tests |
-| Fine-tuning | Grouped split, immutable adapter plan, corpus integrity checks | Leakage and digest tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
+| Fine-tuning | Grouped split, immutable adapter plan, corpus integrity and declared-memory preflight | Leakage and digest tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
 | Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
 | Goal/quality engine | Deterministic quality/evidence contracts integrated into candidate; fixed judge qualification and offline text review CLI | E095, E105 and E106–E108 tests | Independent judge calibration on real models; integrated product/runtime validation |
-| Release assurance | Declared evidence register and strict regression comparison | Unit and fixture tests | Full repository CI, review, merge, actual target-machine acceptance |
+| Release assurance | Declared evidence register, strict regression comparison and local qualification receipt | Unit and fixture tests | Full repository CI, review, merge, actual target-machine acceptance |
 
 **Release status:** 50 proposals approved for development; 25 targeted for the first
 delivery. No newly fully qualified production feature is asserted by this status
@@ -35,7 +35,7 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**Latest test evidence:** 236 tests executed locally, 235 passed, 1 skipped (real Ollama unavailable). No observed failure in the tested subset; full repository CI remains unverified.
+**Latest test evidence:** 249 tests executed locally, 248 passed, 1 skipped (real Ollama unavailable). No observed failure in the tested subset; full repository CI remains unverified.
 
 ## Chronological engineering log
 
@@ -50,6 +50,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E102–E104 | Hardware inventory, frozen competency requirements and recall evaluation | [E102–E104](READINESS_E102_E104.md) |
 | E105 | Judge qualification with fixed domain thresholds and unknown handling | [E105](READINESS_E105.md) |
 | E106–E108 | Goal-gate candidate integration, mechanical text review and CLI | [E106–E108](READINESS_E106_E108.md) |
+| E109–E110 | Local-test receipt and corpus/resource preflight | [E109–E110](READINESS_E109_E110.md) |
 
 ## Quality policy
 

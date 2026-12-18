@@ -50,7 +50,23 @@ Exit codes: 0 = no observed case regression, 1 = regression or unknown case,
 equally poor models can have no observed regression. A report is not a
 cryptographically authenticated attestation.
 
-## 4. Before claiming readiness
+## 4. Collect a review receipt
+
+Save the acceptance and hardware JSON reports as UTF-8 files from the same
+intended test environment. Then combine them (replace all placeholders):
+
+```powershell
+python -m scripts.qualification_receipt acceptance.json hardware.json --build COMMIT_ID --environment PC_LABEL --model EXACT_MODEL_ID --gpu-index 0
+```
+
+Omit --gpu-index for a CPU-only smoke-test receipt. The optional GPU index
+refers to a single explicitly selected NVIDIA device; memory is never summed
+across devices. A ready-for-review receipt binds the JSON data by digest and
+checks the declared identity and required measurements. It is not authenticated
+and does not prove that the declared reports came from the same machine/build.
+It never qualifies a production feature or guarantees model/training fit.
+
+## 5. Before claiming readiness
 
 - Record the actual model ID, runtime version, build and test environment.
 - Run a larger independent evaluation, including domain-specific and recall cases.
