@@ -1,92 +1,102 @@
 # APEX
 
-**APEX est une plateforme locale d'amélioration, de spécialisation et d'extension de capacités pour les modèles d'IA à poids ouverts (open-weight).** Ce n'est pas un modèle neuronal : APEX constitue la couche logicielle qui entoure des modèles compatibles.
+**APEX is a local platform for enhancing, specializing and extending the
+capabilities of open-weight AI models.** It is not a neural model: APEX is the
+software layer around compatible models.
 
-La nouvelle définition est documentée dans [ADR-0014](docs/adr/0014-open-weight-enhancement-platform.md) et [la vision produit](docs/PRODUCT_VISION.md). Les fonctionnalités décrites dans cette vision sont des objectifs, pas des capacités toutes déjà implémentées. Le rapport `docs/PHASE_1_REPORT.md` est un jalon historique ; consulter `apex interfaces`, les preuves de validation et les branches R&D pour l'état réel du code.
+The definition is recorded in [ADR-0014](docs/adr/0014-open-weight-enhancement-platform.md)
+and the [product vision](docs/PRODUCT_VISION.md). Product goals are not claims of
+completed functionality. The [engineering status](docs/ENGINEERING_STATUS.md)
+provides the current evidence and delivery state. Historical phase reports and the
+`apex interfaces` command retain their original scope.
+
+## Current development
+
+- [Engineering status and roadmap progress](docs/ENGINEERING_STATUS.md)
+- [Local model qualification guide](docs/LOCAL_MODEL_QUALIFICATION.md)
+- [50 approved proposals](docs/ROADMAP_50_PROPOSALS.md)
+- [Delivery plan and acceptance criteria](docs/DELIVERY_PLAN_50.md)
 
 ## Installation (WSL2)
 
 ```bash
-# 1. Placer le dépôt dans le système de fichiers ext4 de WSL2.
-#    JAMAIS sous /mnt/c/ : les E/S y sont ralenties d'un ordre de grandeur
-#    sur les arborescences à nombreux petits fichiers.
+# 1. Place the repository on the WSL2 ext4 filesystem.
+#    NEVER under /mnt/c/: cross-filesystem I/O is significantly slower
+#    for repositories containing many small files.
 cd ~ && git clone <url> apex && cd apex
 
-# 2. Configurer WSL2 (voir scripts/wsl/)
-#    - .wslconfig  -> %UserProfile%\.wslconfig   (hôte Windows)
-#    - wsl.conf    -> /etc/wsl.conf              (dans la distribution)
-#    puis, depuis Windows : wsl --shutdown
+# 2. Configure WSL2 (see scripts/wsl/)
+#    - .wslconfig -> %UserProfile%\.wslconfig (Windows host)
+#    - wsl.conf   -> /etc/wsl.conf (distribution)
+#    Then, from Windows: wsl --shutdown
 
-# 3. Secrets et matériel
+# 3. Secrets and hardware
 cp .env.example .env && $EDITOR .env
 
 # 4. Infrastructure
 docker compose up -d
 
-# 5. Diagnostic
+# 5. Diagnostics
 python -m apex.cli.main doctor
 ```
 
-## Lancer APEX
+## Launch APEX
 
-Le launcher orchestre le préflight (infrastructure, `apex doctor`,
-`apex gate`) sans dupliquer leur logique — il se contente de les enchaîner
-et de relayer fidèlement leurs résultats.
+The launcher coordinates preflight infrastructure, `apex doctor` and
+`apex gate` without duplicating their logic. It relays the actual results.
 
 ```bash
-# Depuis WSL2/Linux, à la racine du dépôt :
-./scripts/apex-launch.sh          # préflight complet
-./scripts/apex-launch.sh stop     # arrête l'infrastructure démarrée par le launcher (jamais une infra déjà active avant lui)
+# From the repository root in WSL2/Linux:
+./scripts/apex-launch.sh          # full preflight
+./scripts/apex-launch.sh stop     # stop infrastructure started by the launcher only
 ```
 
 ```bat
-:: Depuis Windows, à la racine du dépôt (point d'entrée qui délègue à
-:: scripts/apex-launch.sh dans WSL — aucune logique n'est dupliquée côté
-:: Windows) :
+:: From the repository root in Windows (delegates to WSL):
 apex.bat
 apex.bat stop
 ```
 
-`apex.bat` cible la distribution WSL par défaut du système ; définir la
-variable d'environnement `APEX_WSL_DISTRO` pour en cibler une autre.
+`apex.bat` targets the default WSL distribution. Set `APEX_WSL_DISTRO` to
+choose another distribution.
 
-Équivalent via `make` (WSL2/Linux) : `make launch` / `make launch-stop`.
+Equivalent Make commands (WSL2/Linux): `make launch` / `make launch-stop`.
 
-## Commandes disponibles
+## Available commands
 
-| Commande | Rôle |
+| Command | Purpose |
 |---|---|
-| `apex doctor` | diagnostic de l'environnement, **lecture seule** |
-| `apex version` | version et informations de build |
-| `apex interfaces` | état réel des abstractions : implémenté / stub / planifié |
-| `apex config` | configuration validée, telle qu'interprétée |
+| `apex doctor` | Read-only environment diagnostics |
+| `apex version` | Version and build information |
+| `apex interfaces` | Actual abstraction status: implemented / stub / planned |
+| `apex config` | Validated effective configuration |
 
-Les commandes de §52 apparaîtront à la phase où leur sous-système existe.
-`apex --help` est une représentation honnête de ce que le système sait faire.
+Commands listed in architecture §52 will appear when their subsystem exists.
+`apex --help` describes the system's actual capabilities.
 
-## Principes structurants
+## Architecture principles
 
-- **Core / Genome** — le code est humain, la configuration mutable est de la
-  donnée. L'évolution ne touche jamais au Core. (ADR-0001)
-- **Rien n'est déclaré avant d'exister** — le registre d'abstractions est
-  vérifié par les tests ; il ne peut pas devenir optimiste. (ADR-0007)
-- **Fallback 100 % local** — les services externes sont optionnels et bornés
-  par contexte ; l'évaluation des promotions est intégralement locale.
-  (ADR-0006)
-- **La sécurité n'est pas un curseur** — si l'isolation disponible ne suffit
-  pas à une fonctionnalité, la fonctionnalité est différée. (ADR-0005)
+- **Core / Genome** — the core code is human-authored; mutable configuration
+  is data. Evolution does not modify the Core (ADR-0001).
+- **Do not declare what does not exist** — tests verify the abstraction registry;
+  it must not become optimistic (ADR-0007).
+- **Fully local fallback** — external services are optional and context-bound;
+  promotion evaluation is entirely local (ADR-0006).
+- **Safety is not a slider** — if available isolation is inadequate for a feature,
+  defer that feature (ADR-0005).
 
-## Développement
+## Development
 
 ```bash
-make test      # suite complète, stdlib uniquement
+make test      # full suite, standard library only
 make lint      # ruff
 make types     # mypy
-make gate      # porte qualité de fin de phase
+make gate      # phase quality gate
 ```
 
 ## Documentation
 
-- `docs/adr/` — décisions d'architecture, une par fichier, jamais réécrites
-- `docs/PHASE_1_REPORT.md` — rapport de fin de phase
-- Documents de phase 0 : architecture générale et addendum de décisions
+- `docs/ENGINEERING_STATUS.md` — current English status, evidence and next gates
+- `docs/adr/` — architectural decisions, one per file, never rewritten
+- `docs/PHASE_1_REPORT.md` — historical phase report
+- Phase 0 documents — general architecture and decision addendum

@@ -1,0 +1,64 @@
+# APEX engineering status
+
+**Last updated: 2026-12-18 · Latest candidate: E104**
+
+APEX is a local enhancement platform for open-weight models, not a neural model.
+It separates model providers, quality evaluation, semantic memory, data preparation
+and training research. The target is interchangeable local Qwen and GPT-OSS models.
+
+## Start here
+
+| Task | Entry point |
+|---|---|
+| Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
+| Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
+| Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
+| Engineering evidence | [E102–E104](READINESS_E102_E104.md) |
+| Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
+| Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
+
+## Delivery state
+
+| Track | Implemented candidate | Evidence | Still required |
+|---|---|---|---|
+| Model portability | Ollama and local LM Studio text provider | Local HTTP fixtures; historical Ollama tests | Real model, OS and runtime validation |
+| Model evaluation | Fixed acceptance cases, paired comparisons, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
+| Semantic memory | Verified-record lexical selection and labelled recall evaluator | Revision, contradiction, expiry, budget and recall fixtures | Production storage, authorization, semantic/vector retrieval and real workload tests |
+| Fine-tuning | Grouped split, immutable adapter plan, corpus integrity checks | Leakage and digest tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
+| Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
+| Goal/quality engine | Separately developed deterministic quality and evidence contracts | PR #34 simulated tests | Integrated, bounded text-review workflow and acceptance |
+| Release assurance | Declared evidence register and strict regression comparison | Unit and fixture tests | Full repository CI, review, merge, actual target-machine acceptance |
+
+**Release status:** 50 proposals approved for development; 25 targeted for the first
+delivery. No newly fully qualified production feature is asserted by this status
+page. Code, passing unit tests and simulated integration are not equivalent to
+production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
+the other R&D branches remain separate. Main has not been changed by these lots.
+
+**Latest test evidence:** 176 tests executed locally, 175 passed, 1 skipped (real Ollama unavailable). No observed failure in the tested subset; full repository CI remains unverified.
+
+## Chronological engineering log
+
+| Milestone | Outcome | Evidence |
+|---|---|---|
+| E095 | Goal quality gate and scoped evidence contracts | PR #34 |
+| E096 | Fixed model acceptance, local probe, corpus split, paired comparison, adapter/evidence metadata | [E096](READINESS_E096.md) |
+| E097 | Conservative memory context selection and judge calibration | [E097](READINESS_E097.md) |
+| E098 | LM Studio central text provider integration | [E098](READINESS_E098.md) |
+| E099–E100 | Comparable CLI reports and corpus/adapter plan integrity | [E099–E100](READINESS_E099_E100.md) |
+| E101 | Measured inference latency and explicit unknown resource counters | [E101](READINESS_E101.md) |
+| E102–E104 | Hardware inventory, frozen competency requirements and recall evaluation | [E102–E104](READINESS_E102_E104.md) |
+
+## Quality policy
+
+- Keep acceptance criteria and benchmark sets fixed before evaluation.
+- Report missing observations as unknown; never substitute zero or a pass.
+- Block promotion on unexplained regressions, missing evidence or unavailable required validation.
+- Do not interpret equal failed scores as successful qualification.
+- Preserve the previous working build and require review before promotion.
+- Maintain permission separation and explicit approval for external or irreversible actions.
+- Use evidence scoped to the exact build, model, environment and test suite.
+
+This page is the current English overview. Earlier French research and architecture
+records are retained as historical evidence rather than silently rewritten. Update
+this status, the matching milestone report and the PR after every tested lot.
