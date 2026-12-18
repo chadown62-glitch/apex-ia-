@@ -37,7 +37,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 
 **E139 selected local evidence:** 107 executed, 101 passed, six existing SQLite tests skipped locally. Eight new tests; no model invocation, transmission or writes. Hosted E139 pending.
 
-**E138 hosted evidence:** exact 588a480 readiness 753 executed, 749 passed, four skipped per OS. Full 1,530 vs 1,519 exact base; identical 65 failure/error identities and 81 skips. Run 50320938552.
+**E138 hosted evidence:** exact 588a480 readiness 753 executed, 749 passed, four skipped per OS. Full 1,530 vs 1,519 exact base; identical 65 failure/error identities and 81 skips. Run 50320938552. Claude independently ran six SQLite and 15 shared-service tests, all 21 passed; no blocking finding. Tuple return-contract comment addressed in E139.
 
 **E138 selected local evidence:** 99 executed, 93 passed, six SQLite cases skipped (SQLAlchemy absent). Eleven new tests: ten service tests and one SQLite case. No new permission, model call, storage write or widened graph. Exact-head hosted and physical validation pending.
 

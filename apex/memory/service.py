@@ -249,6 +249,9 @@ class MemoryService:
             raise ValueError("invalid snapshot limit")
         _validate_request(domain, query, now, char_budget, max_items)
         rows = self._repo.list_shared_context_roots(domain=domain, limit=max_records + 1)
+        # MemoryRepository returns an immutable tuple; its underlying SQL
+        # adapter returns a list. A changed wrapper contract must fail closed
+        # here rather than pass a mutable or partial snapshot to a selector.
         if not isinstance(rows, tuple) or len(rows) > max_records:
             return None
         # SQL excludes related records and roots with successors (including

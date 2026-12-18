@@ -35,4 +35,9 @@ attestation of model identity. No defaults or permissions changed.
   81 skips. Run 50320938552. E137 review correction at 226c538: Claude
   re-reviewed and confirmed the finding resolved; 738 passed, four skipped
   per OS; identical 65 full failure/error identities. Run 50320564584.
+- Claude's E138 peer review independently ran six SQLite tests with
+  SQLAlchemy 2.1.10 (six passed, zero skipped) and all 15 shared-service
+  tests. No blocking finding. His tuple-contract maintainability comment
+  is addressed in E139 by explicitly documenting the wrapper's immutable
+  return type at the common guard.
 - No production qualification, actual embedding generation, or merge.
