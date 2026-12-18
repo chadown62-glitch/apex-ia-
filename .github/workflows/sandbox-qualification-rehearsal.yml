@@ -1,0 +1,49 @@
+# Branch-scoped rehearsal of scripts/qualify_sandbox_host.py on a hosted
+# cgroup v2 runner (#38). NOT shared CI and NOT a WSL2 result: it proves the
+# procedure end to end on cgroup v2 before the owner runs it on the target
+# WSL2 machine. Drop this file before integration.
+name: sandbox-qualification-rehearsal
+
+on:
+  push:
+    branches: [claude/wsl2-sandbox-qualification]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install APEX
+        run: pip install ".[db,api,dev]"
+      - name: Refusal without root (must exit 2, write nothing)
+        run: |
+          set +e
+          python scripts/qualify_sandbox_host.py --output refused.json
+          rc=$?
+          set -e
+          test "$rc" -eq 2
+          test ! -e refused.json
+      - name: Environment-only receipt without root
+        run: python scripts/qualify_sandbox_host.py --environment-only --output environment-only.json
+      - name: Full qualification as root
+        run: sudo -E env "PATH=$PATH" "$(command -v python)" scripts/qualify_sandbox_host.py --output qualification.json
+      - name: Unit and integration tests as root
+        run: sudo -E env "PATH=$PATH" "$(command -v python)" -m unittest tests.test_qualify_sandbox_host -v
+      - name: Show receipt
+        if: always()
+        run: cat qualification.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sandbox-qualification-rehearsal
+          path: |
+            qualification.json
+            environment-only.json
