@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 
 from apex.model_acceptance import evaluate_model
 
@@ -16,30 +15,24 @@ def main() -> int:
     parser.add_argument("--context", type=int, default=2048)
     parser.add_argument("--timeout", type=int, default=120)
     args = parser.parse_args()
-    if not 512 <= args.context <= 131072 or not 1 <= args.timeout <= 300:
+    if not 512 <= args.context <= 131072 or not 1 <= args.timeout <= 300 or not 1 <= args.port <= 65535:
         parser.error("context or timeout outside test bounds")
-    if args.backend == "lmstudio":
-        from apex.local_model_probe import LocalChatProbe
+    from apex.config.schema import ModelEndpoint
+    from apex.models.model import GenerationRequest
+    from apex.models.provider import get_default_provider
 
-        probe = LocalChatProbe(args.model, port=args.port, timeout=args.timeout,
-                               api_token=os.environ.get("APEX_LOCAL_MODEL_TOKEN"))
-        report = evaluate_model(args.model, probe.generate)
-    else:
-        from apex.config.schema import ModelEndpoint
-        from apex.models.model import GenerationRequest
-        from apex.models.ollama import OllamaProvider
+    url = f"http://127.0.0.1:{args.port}/v1" if args.backend == "lmstudio" else "http://127.0.0.1:11434"
+    endpoint = ModelEndpoint(pool_id="local", runtime=args.backend, url=url,
+                             served_model=args.model, max_context=args.context)
+    provider = get_default_provider(endpoint)
 
-        endpoint = ModelEndpoint(pool_id="local", runtime="ollama", url="http://127.0.0.1:11434",
-                                 served_model=args.model, max_context=args.context)
-        provider = OllamaProvider(endpoint)
+    def generate(prompt: str) -> tuple[str, str]:
+        result = provider.generate(GenerationRequest(
+            endpoint=endpoint, prompt=prompt, max_tokens=256, temperature=0.0, timeout_s=args.timeout,
+        ))
+        return result.model_used, result.text
 
-        def generate(prompt: str) -> tuple[str, str]:
-            result = provider.generate(GenerationRequest(
-                endpoint=endpoint, prompt=prompt, max_tokens=256, temperature=0.0, timeout_s=args.timeout,
-            ))
-            return result.model_used, result.text
-
-        report = evaluate_model(args.model, generate)
+    report = evaluate_model(args.model, generate)
     report["backend"] = args.backend
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["success"] else 1

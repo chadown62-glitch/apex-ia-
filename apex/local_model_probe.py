@@ -1,11 +1,13 @@
 """Loopback-only text inference probe for an explicitly selected local model.
 
-This is a diagnostic adapter, not an APEX ModelProvider registration.
+Shared low-level local text transport for diagnostics and ModelProvider.
 No tools, generated commands, streaming, discovery of hosts, or redirects.
 """
 from __future__ import annotations
 
 import json
+import math
+from dataclasses import dataclass
 import urllib.request
 from urllib.error import HTTPError
 
@@ -15,14 +17,27 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise HTTPError(req.full_url, code, "redirect refused", headers, fp)
 
 
+@dataclass(frozen=True)
+class LocalCompletion:
+    model: str
+    text: str
+    prompt_tokens: int | None
+    completion_tokens: int | None
+    finish_reason: str | None
+
+
+def _token_count(value: object) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
 class LocalChatProbe:
-    def __init__(self, model: str, *, port: int = 1234, timeout: int = 120,
+    def __init__(self, model: str, *, port: int = 1234, timeout: float = 120,
                  api_token: str | None = None) -> None:
         if not isinstance(model, str) or not model.strip() or len(model) > 256:
             raise ValueError("explicit model identifier required")
         if type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("invalid loopback port")
-        if type(timeout) is not int or not 1 <= timeout <= 300:
+        if type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 300:
             raise ValueError("invalid timeout")
         self._model = model
         self._base = f"http://127.0.0.1:{port}/v1"
@@ -54,16 +69,21 @@ class LocalChatProbe:
             isinstance(row, dict) and row.get("id") == self._model for row in data
         )
 
-    def generate(self, prompt: str) -> tuple[str, str]:
-        if not self.available():
-            raise ValueError("selected model unavailable")
+    def complete(self, prompt: str, *, max_tokens: int = 256,
+                 temperature: float = 0) -> LocalCompletion:
+        if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 100000:
+            raise ValueError("invalid prompt")
+        if type(max_tokens) is not int or not 1 <= max_tokens <= 8192:
+            raise ValueError("invalid token budget")
+        if type(temperature) not in (int, float) or not math.isfinite(temperature) or not 0 <= temperature <= 2:
+            raise ValueError("invalid temperature")
         result = self._request("/chat/completions", {
             "model": self._model, "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0, "max_tokens": 256, "stream": False,
+            "temperature": temperature, "max_tokens": max_tokens, "stream": False,
         })
         actual = result.get("model")
         choices = result.get("choices")
-        if not isinstance(actual, str) or not isinstance(choices, list) or not choices:
+        if not isinstance(actual, str) or not actual.strip() or not isinstance(choices, list) or not choices:
             raise ValueError("incomplete completion")
         choice = choices[0]
         if not isinstance(choice, dict) or not isinstance(choice.get("message"), dict):
@@ -73,4 +93,15 @@ class LocalChatProbe:
             raise ValueError("non-text completion refused")
         if not isinstance(msg.get("content"), str):
             raise ValueError("no textual output")
-        return actual, msg["content"]
+        usage = result.get("usage")
+        usage = usage if isinstance(usage, dict) else {}
+        reason = choice.get("finish_reason")
+        return LocalCompletion(actual, msg["content"], _token_count(usage.get("prompt_tokens")),
+                               _token_count(usage.get("completion_tokens")),
+                               reason if isinstance(reason, str) else None)
+
+    def generate(self, prompt: str) -> tuple[str, str]:
+        if not self.available():
+            raise ValueError("selected model unavailable")
+        result = self.complete(prompt)
+        return result.model, result.text

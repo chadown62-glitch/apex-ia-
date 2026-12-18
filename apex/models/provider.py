@@ -43,7 +43,14 @@ def get_default_provider(endpoint: ModelEndpoint) -> ModelProvider:
     """Seul point de construction utilisé par de futurs consommateurs —
     c'est ICI, et seulement ici, qu'un backend différent (vLLM, un
     fournisseur distant) serait choisi une fois réellement implémenté.
-    Aujourd'hui : `OllamaProvider`, le seul backend réel."""
+    LM Studio local est sélectionné seulement pour runtime=lmstudio ;
+    le comportement historique Ollama est conservé sinon."""
+    if endpoint.runtime == "lmstudio":
+        import os
+
+        from apex.models.lmstudio import LMStudioProvider
+
+        return LMStudioProvider(endpoint, api_token=os.environ.get("APEX_LOCAL_MODEL_TOKEN"))
     from apex.models.ollama import OllamaProvider
 
     return OllamaProvider(endpoint)
