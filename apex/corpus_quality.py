@@ -58,7 +58,7 @@ class CorpusSplit:
         for name, examples in (("train", self.train), ("validation", self.validation), ("test", self.test)):
             groups[name] = {
                 "count": len(examples),
-                "groups": len({e.group for e in examples}),
+                "groups": len({_clean(e.group, limit=256).casefold() for e in examples}),
                 "sha256": _hash(json.dumps([e.content_key for e in examples], separators=(",", ":"))),
             }
         return {"schema": "apex.corpus-split.v1", "partitions": groups}

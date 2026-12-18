@@ -40,6 +40,7 @@ class TestCorpusQuality(unittest.TestCase):
         split = split_corpus((*rows, a), seed=1)
         self.assertTrue(any(a in part and rows[0] in part for part in
                             (split.train, split.validation, split.test)))
+        self.assertEqual(sum(p["groups"] for p in split.summary()["partitions"].values()), 10)
 
     def test_missing_provenance(self):
         with self.assertRaises(ValueError):
