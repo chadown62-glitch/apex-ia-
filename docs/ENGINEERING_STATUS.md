@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-18 · Latest candidate: E132 (stacked review branch)**
+**Last updated: 2026-12-18 · Latest candidate: E133 (stacked review branch)**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E133](READINESS_E133.md) · [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -22,7 +22,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Track | Implemented candidate | Evidence | Still required |
 |---|---|---|---|
 | Model portability | Ollama and local LM Studio text provider | Local HTTP fixtures; historical Ollama tests; existing mission path with service double | Real model, OS and runtime validation |
-| Model evaluation | Fixed acceptance cases, 16-case technical JSON suite, complete-response protocol v2, paired and repeated comparisons, fixed-case retention audit, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
+| Model evaluation | Fixed acceptance cases, 16-case technical JSON suite and strict paired comparison, complete-response protocol v2, paired and repeated comparisons, fixed-case retention audit, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
 | Semantic memory | Verified-record lexical selection, labelled recall evaluator and conservative shared-memory service access | Revision, contradiction, expiry, budget, recall and policy/service fixtures; SQLite tests passed on Linux and Windows | Full shared graph retrieval, PostgreSQL and real workload validation, semantic/vector retrieval |
 | Fine-tuning | Grouped split, immutable adapter plan, aggregate corpus and local tokenizer segment profiles, native tokenizer CI gate, corpus integrity, declared-memory preflight CLI and read-only adapter digest and declared metadata compatibility checks | Leakage, digest and CLI tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
 | Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
@@ -35,7 +35,11 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**E132 selected local evidence:** 270 executed, 267 passed, three optional native tokenizer cases skipped locally. 15 new technical benchmark tests. No real model run. Hosted CI pending.
+**E133 selected local evidence:** 286 executed, 283 passed, three optional native cases skipped locally. 16 new technical comparison tests. Hosted CI pending; no actual model comparison.
+
+**E132 hosted evidence:** Ubuntu and Windows focused readiness each executed 659, passed 655, skipped four. Full Linux 1,436 candidate vs 1,421 exact base; identical 65 failure/error identities. [Run 50311418560](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50311418560), code commit 59b46ed.
+
+**E132 selected local evidence:** 270 executed, 267 passed, three optional native tokenizer cases skipped locally. 15 new technical benchmark tests. No real model run.
 
 **E131 hosted native evidence:** dedicated [run 50310848829](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50310848829): six runner tests and three native tokenizer fixture tests passed without skips on both Ubuntu and Windows, tokenizers 0.23.3. Normal readiness [run 50310848638](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50310848638): 644 executed, 640 passed, four skipped on each OS; full 1,421 candidate vs exact base 1,413, identical 65 failure/error identities. Code commit 98b5c3b.
 
@@ -116,6 +120,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E130 | Digest-bound local tokenizer raw segment profile | [E130](READINESS_E130.md) |
 | E131 | Dedicated native tokenizer CI and non-skipping acceptance gate | [E131](READINESS_E131.md) |
 | E132 | Local 16-case objective technical inference benchmark | [E132](READINESS_E132.md) |
+| E133 | Strict paired technical benchmark comparison | [E133](READINESS_E133.md) |
 
 ## Quality policy
 
@@ -147,3 +152,5 @@ E130 extends E129 as a separate review candidate; 15 new tests, 247 selected loc
 E131 extends E130 as a separate review candidate; eight new tests, 255 selected local executed, 252 passed and three skipped.
 
 E132 extends E131 as a separate review candidate; 15 new tests, 270 selected local executed, 267 passed and three skipped.
+
+E133 extends E132 as a separate review candidate; 16 new tests, 286 selected local executed, 283 passed and three skipped.
