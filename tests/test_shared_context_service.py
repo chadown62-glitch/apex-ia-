@@ -163,3 +163,42 @@ class SharedVectorContextServiceTests(TestCase):
         self.assertEqual(self.select(
             embeddings=embedding_batch("frame dimensions", ())
         ).status, "ABSTAIN")
+
+    def test_prepare_complete_and_rank_rechecks_current_content(self):
+        query = "frame dimensions"
+        plan = self.service.prepare_shared_embedding_inputs(
+            requested_by=Subject.HUMAN, domain="camera", query=query)
+        self.assertEqual(plan.status, "READY")
+        vectors = EmbeddingBatch("fixture-model", "a" * 64, plan.query_sha256, (1., 0.),
+                                 tuple(RecordVector(x.record_id, x.content_sha256, (1., 0.))
+                                       for x in plan.records))
+        self.assertEqual(self.select(embeddings=vectors).status, "CANDIDATES")
+        self.service._repo.list_shared_context_roots.return_value = (
+            replace(self.wanted, content="changed content"),)
+        with self.assertRaises(ValueError):
+            self.select(embeddings=vectors)
+
+    def test_prepare_denial_precedes_storage(self):
+        self.service.policy = PolicyEngine(allowlist={})
+        with self.assertRaises(PolicyDenied):
+            self.service.prepare_shared_embedding_inputs(
+                requested_by=Subject.HUMAN, domain="camera", query="sensor")
+        self.assertEqual(self.service._repo.mock_calls, [])
+
+    def test_prepare_wrong_visibility_and_overflow_have_no_records(self):
+        for rows, limit in (((replace(self.wanted, visibility=MemoryVisibility.OWN),), 10),
+                            ((self.wanted, row()), 1)):
+            self.service._repo.list_shared_context_roots.return_value = rows
+            result = self.service.prepare_shared_embedding_inputs(
+                requested_by=Subject.HUMAN, domain="camera", query="sensor", max_records=limit)
+            self.assertEqual(result.status, "AMBIGUOUS_SNAPSHOT")
+            self.assertEqual(result.records, ())
+
+    def test_prepare_read_only_and_budget_all_or_none(self):
+        from unittest.mock import call
+        result = self.service.prepare_shared_embedding_inputs(
+            requested_by=Subject.HUMAN, domain="camera", query="sensor", char_budget=1)
+        self.assertEqual(result.status, "BUDGET_EXCEEDED")
+        self.assertEqual(result.records, ())
+        self.assertEqual(self.service._repo.mock_calls,
+                         [call.list_shared_context_roots(domain="camera", limit=1001)])

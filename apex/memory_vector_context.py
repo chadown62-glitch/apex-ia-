@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from apex.memory.model import MemoryRecord, MemoryRelation
@@ -58,6 +58,48 @@ class EmbeddingBatch:
     query_sha256: str
     query_vector: tuple[float, ...]
     records: tuple[RecordVector, ...]
+
+
+@dataclass(frozen=True)
+class PreparedEmbeddingInput:
+    record_id: str
+    content_sha256: str
+    text: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class PreparedEmbeddingInputs:
+    status: str
+    query_sha256: str
+    records: tuple[PreparedEmbeddingInput, ...]
+    used_chars: int
+
+
+def prepare_embedding_inputs(
+    records: tuple[MemoryRecord, ...], relations: tuple[MemoryRelation, ...],
+    *, domain: str, query: str, now: datetime,
+    char_budget: int = 100000, max_items: int = 100,
+) -> PreparedEmbeddingInputs:
+    """Prepare complete bounded inputs for an already authorized local caller.
+
+    No input is sent to any runtime. Return no record text rather than a partial
+    batch if the complete eligible set exceeds either budget.
+    """
+    _validate_request(domain, query, now, char_budget, max_items)
+    query_sha = text_digest(query)
+    eligible = _eligible_context(records, relations, domain=domain, now=now)
+    if eligible is None:
+        return PreparedEmbeddingInputs("AMBIGUOUS_SNAPSHOT", query_sha, (), 0)
+    if not eligible:
+        return PreparedEmbeddingInputs("ABSTAIN", query_sha, (), 0)
+    # Count query, query digest, record IDs, content digests and complete text.
+    used = len(query) + len(query_sha) + sum(
+        len(item.record_id) + 64 + len(item.content) for item in eligible)
+    if len(eligible) > max_items or used > char_budget:
+        return PreparedEmbeddingInputs("BUDGET_EXCEEDED", query_sha, (), 0)
+    inputs = tuple(PreparedEmbeddingInput(item.record_id, text_digest(item.content), item.content)
+                   for item in sorted(eligible, key=lambda x: x.record_id))
+    return PreparedEmbeddingInputs("READY", query_sha, inputs, used)
 
 
 def select_vector_context(

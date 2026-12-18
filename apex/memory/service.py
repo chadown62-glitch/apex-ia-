@@ -43,7 +43,7 @@ from apex.policy.model import Action, Subject
 
 if TYPE_CHECKING:
     from apex.memory_context import ContextSelection
-    from apex.memory_vector_context import EmbeddingBatch
+    from apex.memory_vector_context import EmbeddingBatch, PreparedEmbeddingInputs
 
 
 def _utcnow() -> datetime:
@@ -211,6 +211,32 @@ class MemoryService:
             char_budget=char_budget, max_items=max_items,
         )
 
+    def prepare_shared_embedding_inputs(
+        self, *, requested_by: Subject, domain: str, query: str,
+        char_budget: int = 100000, max_items: int = 100, max_records: int = 1000,
+    ) -> PreparedEmbeddingInputs:
+        """Return complete eligible shared inputs to an explicitly authorized caller.
+
+        This method does not invoke an embedding model, transmit inputs, or
+        store vectors. A later selection re-reads the bounded snapshot and
+        verifies query and content digests, so stale batches are rejected.
+        """
+        from apex.memory_vector_context import (
+            PreparedEmbeddingInputs, prepare_embedding_inputs, text_digest,
+        )
+
+        now = _utcnow()
+        rows = self._shared_context_roots(
+            requested_by=requested_by, domain=domain, query=query, now=now,
+            char_budget=char_budget, max_items=max_items, max_records=max_records,
+        )
+        if rows is None:
+            return PreparedEmbeddingInputs("AMBIGUOUS_SNAPSHOT", text_digest(query), (), 0)
+        return prepare_embedding_inputs(
+            rows, (), domain=domain, query=query, now=now,
+            char_budget=char_budget, max_items=max_items,
+        )
+
     def _shared_context_roots(
         self, *, requested_by: Subject, domain: str, query: str, now: datetime,
         char_budget: int, max_items: int, max_records: int,
@@ -223,6 +249,9 @@ class MemoryService:
             raise ValueError("invalid snapshot limit")
         _validate_request(domain, query, now, char_budget, max_items)
         rows = self._repo.list_shared_context_roots(domain=domain, limit=max_records + 1)
+        # MemoryRepository returns an immutable tuple; its underlying SQL
+        # adapter returns a list. A changed wrapper contract must fail closed
+        # here rather than pass a mutable or partial snapshot to a selector.
         if not isinstance(rows, tuple) or len(rows) > max_records:
             return None
         # SQL excludes related records and roots with successors (including

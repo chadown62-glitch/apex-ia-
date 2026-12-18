@@ -4,7 +4,9 @@ from datetime import timedelta
 
 from apex.memory.model import MemoryRelation, RelationType, VerificationStatus
 from apex.memory_context import select_context
-from apex.memory_vector_context import EmbeddingBatch, RecordVector, select_vector_context, text_digest
+from apex.memory_vector_context import (
+    EmbeddingBatch, RecordVector, prepare_embedding_inputs, select_vector_context, text_digest,
+)
 from tests.test_memory_context import NOW, record
 
 QUERY = "résolution capteur"
@@ -128,3 +130,44 @@ class MemoryVectorTests(unittest.TestCase):
         old = replace(row)
         select([row], batch([row]))
         self.assertEqual(row, old)
+
+
+class PrepareEmbeddingInputsTests(unittest.TestCase):
+    def prepare(self, records, relations=(), **kwargs):
+        opts = dict(domain="camera", query=QUERY, now=NOW)
+        opts.update(kwargs)
+        return prepare_embedding_inputs(tuple(records), tuple(relations), **opts)
+
+    def test_exact_complete_deterministic_inputs(self):
+        a, b = record("frame dimensions"), record("sensor voltage")
+        result = self.prepare([a, b])
+        self.assertEqual(result.status, "READY")
+        self.assertEqual(result, self.prepare([b, a]))
+        self.assertEqual(result.query_sha256, text_digest(QUERY))
+        self.assertEqual({i.record_id: (i.text, i.content_sha256) for i in result.records},
+                         {r.id: (r.content, text_digest(r.content)) for r in (a, b)})
+        self.assertNotIn(a.content, repr(result))
+
+    def test_eligibility_shared_with_vector_ranker(self):
+        a = record()
+        invalid = record(verification_status=VerificationStatus.UNCERTAIN)
+        wrong_domain = record(domain="other")
+        result = self.prepare([a, invalid, wrong_domain])
+        self.assertEqual([x.record_id for x in result.records], [a.id])
+        self.assertEqual(self.prepare([invalid]).status, "ABSTAIN")
+
+    def test_ambiguous_snapshot_has_no_text(self):
+        result = self.prepare([record(supersedes_id="missing")])
+        self.assertEqual(result.status, "AMBIGUOUS_SNAPSHOT")
+        self.assertEqual(result.records, ())
+
+    def test_budget_exact_boundary_and_no_partial_batch(self):
+        a, b = record(), record()
+        cost = len(QUERY) + 64 + sum(len(r.id) + 64 + len(r.content) for r in (a, b))
+        self.assertEqual(self.prepare([a, b], char_budget=cost).used_chars, cost)
+        for opts in ({"char_budget": cost - 1}, {"max_items": 1}):
+            with self.subTest(opts=opts):
+                result = self.prepare([a, b], **opts)
+                self.assertEqual(result.status, "BUDGET_EXCEEDED")
+                self.assertEqual(result.records, ())
+                self.assertEqual(result.used_chars, 0)
