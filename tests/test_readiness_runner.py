@@ -28,5 +28,6 @@ class ReadinessRunnerTests(unittest.TestCase):
                      "tests.test_technical_acceptance",
                      "tests.test_technical_comparison",
                      "tests.test_target_qualification",
-                     "tests.test_memory_vector_context"):
+                     "tests.test_memory_vector_context",
+                     "tests.test_memory_mode_eval"):
             self.assertIn(name, READINESS_MODULES)
