@@ -1,7 +1,7 @@
 [project]
 name = "apex"
 version = "0.1.2"
-description = "Plateforme locale d'intelligence artificielle évolutive pour le développement logiciel"
+description = "Plateforme locale d'amélioration, de spécialisation et d'optimisation des modèles d'IA à poids ouverts"
 requires-python = ">=3.12"
 
 # Phase 1 : PyYAML uniquement. Le noyau (errors, obs, config, doctor, cli) est

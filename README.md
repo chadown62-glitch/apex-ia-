@@ -1,12 +1,8 @@
 # APEX
 
-Plateforme locale d'intelligence artificielle évolutive pour le développement
-logiciel. Programme en 22 phases, avec porte qualité entre chacune.
+**APEX est une plateforme locale d'amélioration, de spécialisation et d'extension de capacités pour les modèles d'IA à poids ouverts (open-weight).** Ce n'est pas un modèle neuronal : APEX constitue la couche logicielle qui entoure des modèles compatibles.
 
-**État : phase 1 terminée — dépôt, configuration, conteneurs, `apex doctor`.**
-Aucune capacité d'agent, de sandbox ou d'évolution n'existe encore. Voir
-`docs/PHASE_1_REPORT.md` pour l'inventaire exact de ce qui est implémenté,
-stub ou planifié.
+La nouvelle définition est documentée dans [ADR-0014](docs/adr/0014-open-weight-enhancement-platform.md) et [la vision produit](docs/PRODUCT_VISION.md). Les fonctionnalités décrites dans cette vision sont des objectifs, pas des capacités toutes déjà implémentées. Le rapport `docs/PHASE_1_REPORT.md` est un jalon historique ; consulter `apex interfaces`, les preuves de validation et les branches R&D pour l'état réel du code.
 
 ## Installation (WSL2)
 
