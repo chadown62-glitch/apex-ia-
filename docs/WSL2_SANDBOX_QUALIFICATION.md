@@ -91,6 +91,12 @@ never as skipped.
 | `timeout_kill` | 2 s timeout on a 30 s sleep | status `timeout`, elapsed `< 6 s` |
 | `cgroup_cleanup` | none | no `apex_*` cgroup left that was not there before |
 
+Each sandbox-executing probe also requires every run it made to report
+`containment_confirmed: true`, with no `containment_error`. That means mandatory limits were read
+back, placement was seen in `/proc/self/cgroup` and the read-only remount
+was done before the payload started (PR #39 containment gates). A probe that
+meets its own criterion without that confirmation fails.
+
 The verdict is `QUALIFIED` only when detection reports `namespaced` **and**
 every probe passes. Any other outcome is `NOT_QUALIFIED`, and
 `failed_probes` lists the failing probes.

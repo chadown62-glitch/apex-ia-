@@ -84,6 +84,33 @@ class TestVerdict(unittest.TestCase):
         self.assertEqual(qsh.verdict("namespaced", None), "ENVIRONMENT_ONLY")
 
 
+class TestProbeRequiresContainment(unittest.TestCase):
+    def test_a_probe_whose_run_was_not_confirmed_contained_fails(self) -> None:
+        executions: list[dict] = []
+
+        def run() -> tuple[bool, dict]:
+            executions.append({"containment_confirmed": False, "containment_error": "injected"})
+            return True, {}
+
+        probe = qsh._probe("x", "criterion met", run, executions)
+        self.assertFalse(probe["passed"])
+        self.assertFalse(probe["observed"]["containment_confirmed"])
+        self.assertEqual(probe["observed"]["containment_errors"], ["injected"])
+
+    def test_a_probe_that_ran_nothing_in_the_sandbox_fails(self) -> None:
+        probe = qsh._probe("x", "criterion met", lambda: (True, {}), [])
+        self.assertFalse(probe["passed"])
+
+    def test_confirmed_runs_keep_the_probe_verdict(self) -> None:
+        executions: list[dict] = []
+
+        def run() -> tuple[bool, dict]:
+            executions.append({"containment_confirmed": True})
+            return True, {}
+
+        self.assertTrue(qsh._probe("x", "criterion met", run, executions)["passed"])
+
+
 class TestRefusalWithoutRoot(unittest.TestCase):
     def test_probes_are_refused_without_root_and_nothing_is_written(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

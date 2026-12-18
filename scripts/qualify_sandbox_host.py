@@ -210,12 +210,31 @@ def apex_cgroup_dirs() -> list[str]:
     return sorted(found)
 
 
-def _probe(name: str, expected: str, run: Callable[[], tuple[bool, dict[str, Any]]]) -> dict[str, Any]:
+def _probe(
+    name: str,
+    expected: str,
+    run: Callable[[], tuple[bool, dict[str, Any]]],
+    executions: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """`executions` collects the facts of every sandbox run made by `run`.
+    A probe passes only if its own criterion holds AND every one of those
+    runs was confirmed contained before the payload started."""
     started = time.perf_counter()
+    if executions is not None:
+        executions.clear()
     try:
         passed, observed = run()
     except Exception as exc:  # a probe that cannot run is a failed probe, never a skipped one
         passed, observed = False, {"error": f"{type(exc).__name__}: {exc}"}
+    if executions is not None:
+        confirmed = bool(executions) and all(
+            e.get("containment_confirmed") is True and "containment_error" not in e for e in executions
+        )
+        observed = {**observed, "containment_confirmed": confirmed}
+        errors = [e["containment_error"] for e in executions if "containment_error" in e]
+        if errors:
+            observed["containment_errors"] = errors
+        passed = passed and confirmed
     return {
         "name": name,
         "expected": expected,
@@ -226,15 +245,20 @@ def _probe(name: str, expected: str, run: Callable[[], tuple[bool, dict[str, Any
 
 
 def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
+    executions: list[dict[str, Any]] = []
+
+    def execute(spec: SandboxSpec) -> Any:
+        result = sandbox.execute(spec)
+        executions.append(dict(result.facts))
+        return result
+
     def privilege_drop() -> ProbeOutcome:
-        r = sandbox.execute(_spec("uid", ("python3", "-c", "import os; print(os.getuid(), os.getgid())")))
+        r = execute(_spec("uid", ("python3", "-c", "import os; print(os.getuid(), os.getgid())")))
         ids = r.stdout.split()
         return ids == ["65534", "65534"], {"status": r.status.value, "uid_gid": ids}
 
     def root_readonly() -> ProbeOutcome:
-        r = sandbox.execute(
-            _spec("ro", ("bash", "-c", "touch /etc/apex_qualify_must_not_exist 2>&1; echo rc=$?"))
-        )
+        r = execute(_spec("ro", ("bash", "-c", "touch /etc/apex_qualify_must_not_exist 2>&1; echo rc=$?")))
         created = os.path.exists("/etc/apex_qualify_must_not_exist")
         return (not created) and "rc=0" not in r.stdout, {
             "stdout": r.stdout.strip()[-200:],
@@ -247,7 +271,7 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
             "try:\n    s.connect(('1.1.1.1', 443)); print('LEAK')\n"
             "except OSError as e:\n    print('blocked', e)\n"
         )
-        r = sandbox.execute(_spec("net", ("python3", "-c", script)))
+        r = execute(_spec("net", ("python3", "-c", script)))
         return r.stdout.startswith("blocked"), {"stdout": r.stdout.strip()[-200:]}
 
     def memory_limit() -> ProbeOutcome:
@@ -256,7 +280,7 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
             "    for j in range(0, len(b), 4096):\n        b[j] = 1\n    chunks.append(b)\n"
             "print('should not print')\n"
         )
-        r = sandbox.execute(_spec("mem", ("python3", "-c", script), memory_mb=32, timeout_s=15))
+        r = execute(_spec("mem", ("python3", "-c", script), memory_mb=32, timeout_s=15))
         peak = r.memory_peak_mb.value
         ok = r.status is ExecutionStatus.OOM_KILLED and "should not print" not in r.stdout
         return ok, {
@@ -272,7 +296,7 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
             "        if pid == 0:\n            time.sleep(1.5); os._exit(0)\n        kids.append(pid)\n"
             "    except OSError:\n        pass\nprint('forked', len(kids))\ntime.sleep(1.0)\n"
         )
-        r = sandbox.execute(_spec("pids", ("python3", "-c", script), pids_limit=5, timeout_s=10))
+        r = execute(_spec("pids", ("python3", "-c", script), pids_limit=5, timeout_s=10))
         try:
             forked = int(r.stdout.split()[1])
         except (IndexError, ValueError):
@@ -293,9 +317,7 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
             "while time.monotonic() - w0 < 3.0:\n    pass\n"
             "print(time.process_time() - c0, time.monotonic() - w0)\n"
         )
-        r = sandbox.execute(
-            _spec("cpu", ("python3", "-c", script), cpu_cores=CPU_QUOTA_CORES, timeout_s=15)
-        )
+        r = execute(_spec("cpu", ("python3", "-c", script), cpu_cores=CPU_QUOTA_CORES, timeout_s=15))
         cpu_s: float | None = None
         wall_s: float | None = None
         share: float | None = None
@@ -315,7 +337,7 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
         }
 
     def timeout_kill() -> ProbeOutcome:
-        r = sandbox.execute(_spec("timeout", ("python3", "-c", "import time; time.sleep(30)"), timeout_s=2))
+        r = execute(_spec("timeout", ("python3", "-c", "import time; time.sleep(30)"), timeout_s=2))
         elapsed = r.elapsed_s.value
         return r.status is ExecutionStatus.TIMEOUT and elapsed is not None and elapsed < 6, {
             "status": r.status.value,
@@ -325,17 +347,22 @@ def run_probes(sandbox: LinuxNamespaceSandbox) -> list[dict[str, Any]]:
 
     baseline = apex_cgroup_dirs()
     probes = [
-        _probe("privilege_drop", "uid/gid 65534 inside the sandbox", privilege_drop),
-        _probe("root_readonly", "write to /etc fails, nothing created on the host", root_readonly),
-        _probe("network_cut", "outbound TCP connect fails", network_cut),
-        _probe("memory_limit", "allocation past 32 MiB is OOM-killed by the kernel", memory_limit),
-        _probe("pids_limit", "fewer than 30 forks succeed and pids peak <= 5", pids_limit),
+        _probe("privilege_drop", "uid/gid 65534 inside the sandbox", privilege_drop, executions),
+        _probe(
+            "root_readonly", "write to /etc fails, nothing created on the host", root_readonly, executions
+        ),
+        _probe("network_cut", "outbound TCP connect fails", network_cut, executions),
+        _probe(
+            "memory_limit", "allocation past 32 MiB is OOM-killed by the kernel", memory_limit, executions
+        ),
+        _probe("pids_limit", "fewer than 30 forks succeed and pids peak <= 5", pids_limit, executions),
         _probe(
             "cpu_quota",
             f"busy loop gets <= {CPU_SHARE_CEILING} of a CPU under a {CPU_QUOTA_CORES} quota",
             cpu_quota,
+            executions,
         ),
-        _probe("timeout_kill", "a 30 s sleep is killed at the 2 s timeout", timeout_kill),
+        _probe("timeout_kill", "a 30 s sleep is killed at the 2 s timeout", timeout_kill, executions),
     ]
     leaked = sorted(set(apex_cgroup_dirs()) - set(baseline))
     probes.append(
