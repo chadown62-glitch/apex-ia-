@@ -94,10 +94,19 @@ fi
 # -- 6. cgroup delegation through the systemd user manager ----------------------
 if ! command -v systemd-run >/dev/null; then
   emit cgroup.user_delegation NA "systemd-run absent"
+else
+  # systemd >= 254 expands $VAR and $$ in the command line of the unit by
+  # default (observed: `echo $$` became `echo $`). Disable it when supported.
+  SDRUN_OPTS=""
+  systemd-run --help 2>&1 | grep -q -- '--expand-environment' && SDRUN_OPTS="--expand-environment=no"
+  emit context.systemd "NA" "$(systemd-run --version 2>/dev/null | head -1) opts=[$SDRUN_OPTS]"
+fi
+if ! command -v systemd-run >/dev/null; then
+  :
 elif ! run_ok systemd-run --user --scope --quiet true; then
   emit cgroup.user_delegation FAIL "$(systemd-run --user --scope --quiet true 2>&1 | head -1)"
 else
-  out=$(systemd-run --user --scope --quiet -p Delegate=yes bash -c '
+  out=$(systemd-run --user --scope --quiet $SDRUN_OPTS -p Delegate=yes bash -c '
     rel=$(sed -n "s/^0:://p" /proc/self/cgroup); cg=/sys/fs/cgroup$rel
     echo "scope=$rel controllers=[$(cat $cg/cgroup.controllers)] type=$(cat $cg/cgroup.type) procs=$(wc -l <$cg/cgroup.procs) subtree=[$(cat $cg/cgroup.subtree_control)]"
     # the scope itself holds this shell: move it to a leaf before delegating
