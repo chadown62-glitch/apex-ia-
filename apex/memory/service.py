@@ -43,7 +43,7 @@ from apex.policy.model import Action, Subject
 
 if TYPE_CHECKING:
     from apex.memory_context import ContextSelection
-    from apex.memory_vector_context import EmbeddingBatch
+    from apex.memory_vector_context import EmbeddingBatch, PreparedEmbeddingInputs
 
 
 def _utcnow() -> datetime:
@@ -208,6 +208,32 @@ class MemoryService:
         return select_vector_context(
             rows, (), domain=domain, query=query, now=now, embeddings=embeddings,
             min_similarity=min_similarity, vector_weight=vector_weight,
+            char_budget=char_budget, max_items=max_items,
+        )
+
+    def prepare_shared_embedding_inputs(
+        self, *, requested_by: Subject, domain: str, query: str,
+        char_budget: int = 100000, max_items: int = 100, max_records: int = 1000,
+    ) -> PreparedEmbeddingInputs:
+        """Return complete eligible shared inputs to an explicitly authorized caller.
+
+        This method does not invoke an embedding model, transmit inputs, or
+        store vectors. A later selection re-reads the bounded snapshot and
+        verifies query and content digests, so stale batches are rejected.
+        """
+        from apex.memory_vector_context import (
+            PreparedEmbeddingInputs, prepare_embedding_inputs, text_digest,
+        )
+
+        now = _utcnow()
+        rows = self._shared_context_roots(
+            requested_by=requested_by, domain=domain, query=query, now=now,
+            char_budget=char_budget, max_items=max_items, max_records=max_records,
+        )
+        if rows is None:
+            return PreparedEmbeddingInputs("AMBIGUOUS_SNAPSHOT", text_digest(query), (), 0)
+        return prepare_embedding_inputs(
+            rows, (), domain=domain, query=query, now=now,
             char_budget=char_budget, max_items=max_items,
         )
 
