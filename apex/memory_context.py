@@ -51,22 +51,8 @@ def _propagate_contradictions(contradicted: set[str], successors: dict[str, str]
             node = successor
 
 
-def select_context(
-    records: tuple[MemoryRecord, ...],
-    relations: tuple[MemoryRelation, ...],
-    *,
-    domain: str,
-    query: str,
-    now: datetime,
-    char_budget: int = 4096,
-    max_items: int = 5,
-) -> ContextSelection:
-    """Select whole evidenced, current records using lexical relevance.
-
-    Fail closed on ambiguous revision graph or incomplete relation references.
-    No fallback to a superseded record if its successor is expired/unverified.
-    A result is a context candidate, never proof that the answer is correct.
-    """
+def _validate_request(domain: str, query: str, now: datetime,
+                      char_budget: int, max_items: int) -> None:
     if not isinstance(domain, str) or not domain.strip():
         raise ValueError("explicit domain required")
     if not _aware(now):
@@ -77,18 +63,23 @@ def select_context(
         raise ValueError("invalid character budget")
     if type(max_items) is not int or not 1 <= max_items <= 100:
         raise ValueError("invalid item budget")
+
+
+def _eligible_context(records: tuple[MemoryRecord, ...],
+                      relations: tuple[MemoryRelation, ...], *,
+                      domain: str, now: datetime) -> tuple[ContextItem, ...] | None:
+    """Shared eligibility gate. None means an ambiguous snapshot."""
     if not isinstance(records, tuple) or not isinstance(relations, tuple):
         raise ValueError("immutable snapshot containers required")
     if len(records) > 10000 or len(relations) > 20000:
         raise ValueError("snapshot exceeds diagnostic bound")
     by_id: dict[str, MemoryRecord] = {}
     successors: dict[str, str] = {}
-    invalid = ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
     for record in records:
         if not isinstance(record, MemoryRecord) or not isinstance(record.id, str) or not record.id.strip():
-            return invalid
+            return None
         if record.id in by_id:
-            return invalid
+            return None
         by_id[record.id] = record
     for record in records:
         predecessor = record.supersedes_id
@@ -99,7 +90,7 @@ def select_context(
             or by_id[predecessor].domain != record.domain
             or by_id[predecessor].kind != record.kind
         ):
-            return invalid
+            return None
         successors[predecessor] = record.id
     # Linear walk from each root; all records must be visited, including cycles.
     visited = set()
@@ -109,26 +100,25 @@ def select_context(
         node = record.id
         while node is not None:
             if node in visited:
-                return invalid
+                return None
             visited.add(node)
             node = successors.get(node)
     if len(visited) != len(records):
-        return invalid
+        return None
     contradicted: set[str] = set()
     relation_ids: set[str] = set()
     for relation in relations:
         if not isinstance(relation, MemoryRelation) or relation.id in relation_ids:
-            return invalid
+            return None
         relation_ids.add(relation.id)
         if relation.source_id not in by_id or relation.target_id not in by_id:
-            return invalid
+            return None
         if relation.relation == RelationType.CONTRADICTS:
             contradicted.update((relation.source_id, relation.target_id))
     # A revision alone does not demonstrate resolution of a recorded conflict.
     _propagate_contradictions(contradicted, successors)
 
-    query_terms = _tokens(query)
-    candidates: list[tuple[int, str, ContextItem]] = []
+    candidates = []
     for record in records:
         if record.domain != domain or record.kind != MemoryKind.SEMANTIC or record.id in successors:
             continue
@@ -145,13 +135,16 @@ def select_context(
                 not isinstance(record.external_source, str) or not record.external_source.strip()))
         ):
             continue
-        overlap = len(query_terms & _tokens(record.content))
-        if overlap:
-            candidates.append((-overlap, record.id, ContextItem(
-                record.id, record.content, record.source, tuple(record.evidence_for))))
+        candidates.append(ContextItem(
+            record.id, record.content, record.source, tuple(record.evidence_for)))
+    return tuple(candidates)
+
+
+def _pack_context(ordered: tuple[ContextItem, ...], char_budget: int,
+                  max_items: int) -> ContextSelection:
     items = []
     used = 0
-    for _, _, item in sorted(candidates):
+    for item in ordered:
         # Budget counts all serialized text fields, not just content.
         cost = sum(map(len, (item.record_id, item.content, item.source, *item.evidence)))
         if used + cost > char_budget:
@@ -161,3 +154,33 @@ def select_context(
         if len(items) >= max_items:
             break
     return ContextSelection("CANDIDATES" if items else "ABSTAIN", tuple(items), used)
+
+
+
+def select_context(
+    records: tuple[MemoryRecord, ...],
+    relations: tuple[MemoryRelation, ...],
+    *,
+    domain: str,
+    query: str,
+    now: datetime,
+    char_budget: int = 4096,
+    max_items: int = 5,
+) -> ContextSelection:
+    """Select whole evidenced, current records using lexical relevance.
+
+    Fail closed on ambiguous revision graph or incomplete relation references.
+    No fallback to a superseded record if its successor is expired/unverified.
+    A result is a context candidate, never proof that the answer is correct.
+    """
+    _validate_request(domain, query, now, char_budget, max_items)
+    eligible = _eligible_context(records, relations, domain=domain, now=now)
+    if eligible is None:
+        return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
+    query_terms = _tokens(query)
+    candidates = []
+    for item in eligible:
+        overlap = len(query_terms & _tokens(item.content))
+        if overlap:
+            candidates.append((-overlap, item.record_id, item))
+    return _pack_context(tuple(item for _, _, item in sorted(candidates)), char_budget, max_items)
