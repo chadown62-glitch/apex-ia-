@@ -25,7 +25,7 @@ launch-stop:     # arrête l'infra démarrée par `make launch` (jamais une infr
 test:            # suite de tests, stdlib uniquement
 	python -m unittest discover -s tests -t . -v
 
-test-readiness:  # targeted readiness regression suite, no database extra required
+test-readiness:  # targeted regression suite; SQLAlchemy enables SQLite tests
 	python -m scripts.run_readiness_tests
 
 test-pytest:     # même suite via pytest (nécessite l'extra dev)

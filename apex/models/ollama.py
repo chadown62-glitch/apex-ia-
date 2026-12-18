@@ -56,8 +56,11 @@ class OllamaProvider(ModelProvider):
                 payload = json.loads(resp.read().decode("utf-8"))
         except (TimeoutError, urllib.error.URLError, OSError, ValueError):
             return None
-        models = payload.get("models", []) if isinstance(payload, dict) else []
-        return [str(m.get("name", "")) for m in models if isinstance(m, dict)]
+        models = payload.get("models") if isinstance(payload, dict) else None
+        if not isinstance(models, list):
+            return None
+        return [m["name"] for m in models if isinstance(m, dict)
+                and isinstance(m.get("name"), str) and m["name"].strip()]
 
     def _model_present(self, tags: list[str]) -> bool:
         served = self._endpoint.served_model
@@ -106,6 +109,10 @@ class OllamaProvider(ModelProvider):
         return body
 
     def generate(self, request: GenerationRequest) -> GenerationResult:
+        if request.endpoint != self._endpoint:
+            raise ModelProviderError(
+                "OllamaProvider.generate", endpoint_url=self._base_url, detail="request endpoint mismatch",
+            )
         report = self.detect()
         if not report.is_available:
             raise ModelProviderError(
@@ -122,16 +129,23 @@ class OllamaProvider(ModelProvider):
         payload = self._post(f"{self._base_url}/api/generate", body, timeout_s=request.timeout_s)
         elapsed_s = time.perf_counter() - started
 
-        prompt_tokens = payload.get("prompt_eval_count")
-        completion_tokens = payload.get("eval_count")
+        if (not isinstance(payload, dict) or payload.get("done") is not True
+                or not isinstance(payload.get("model"), str) or not payload["model"].strip()
+                or not isinstance(payload.get("response"), str)):
+            raise ModelProviderError(
+                "OllamaProvider.generate", endpoint_url=self._base_url, detail="invalid or incomplete response",
+            )
+
+        def token_measurement(value: object) -> Measurement:
+            return Measurement.real(value) if type(value) is int and value >= 0 else Measurement.unknown()
+
+        reason = payload.get("done_reason")
         return GenerationResult(
-            text=str(payload.get("response", "")),
-            model_used=str(payload.get("model", self._endpoint.served_model)),
-            tokens_prompt=Measurement.real(prompt_tokens) if prompt_tokens is not None else Measurement.unknown(),
-            tokens_completion=(
-                Measurement.real(completion_tokens) if completion_tokens is not None else Measurement.unknown()
-            ),
-            finish_reason=payload.get("done_reason"),
+            text=payload["response"],
+            model_used=payload["model"],
+            tokens_prompt=token_measurement(payload.get("prompt_eval_count")),
+            tokens_completion=token_measurement(payload.get("eval_count")),
+            finish_reason=reason if isinstance(reason, str) else None,
             elapsed_s=round(elapsed_s, 3),
             facts={
                 k: payload.get(k)

@@ -14,7 +14,7 @@ _IDS = frozenset(case.id for case in CASES)
 
 
 def _validate(report: dict) -> tuple[CaseOutcome, ...]:
-    if not isinstance(report, dict) or report.get("schema") != "apex.model-acceptance.v1":
+    if not isinstance(report, dict) or report.get("schema") != "apex.model-acceptance.v2":
         raise ValueError("unrecognized report schema")
     if report.get("suite_sha256") != suite_fingerprint():
         raise ValueError("suite differs from current fixed cases")

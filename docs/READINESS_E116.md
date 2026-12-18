@@ -26,7 +26,6 @@ SQLite tests cover the actual SQL/storage path, including hidden successors,
 incoming/outgoing relations, expired/unverified/private rows and truncation.
 SQLAlchemy is unavailable locally; the SQLite tests are explicitly skipped
 locally, and the focused CI workflow now installs SQLAlchemy so that the tests
-run on both hosted Linux and Windows. CI outcome must be verified before
-claiming SQLite success. PostgreSQL and real workload validation remain separate.
+run on both hosted Linux and Windows. Both focused CI jobs on commit 448f4f9d97b321a1f7f7c307fe304c522cf73b1e passed: 481 executed, 480 passed and one real Ollama test skipped per OS. All five SQLite tests ran. The [full discovery comparison](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50267409697) executed 1,252 candidate tests vs 1,025 on the PR base, with exactly the same 65 failure/error identities on both (31 failures, 34 errors, 78 skipped). No new failing identity was observed; full discovery remains red. PostgreSQL and real workload validation remain separate.
 
 See [engineering status](ENGINEERING_STATUS.md).

@@ -88,7 +88,7 @@ Commands listed in architecture §52 will appear when their subsystem exists.
 ## Development
 
 ```bash
-make test-readiness # targeted readiness regression suite
+make test-readiness # targeted readiness regression suite (SQLAlchemy enables SQLite tests)
 make test      # full repository suite (install required optional extras)
 make lint      # ruff
 make types     # mypy

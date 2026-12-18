@@ -5,7 +5,7 @@ branch checked out. These commands do not install or train a model.
 
 ## 0. Run the readiness regression suite
 
-From the repository root with Python 3.12+ and PyYAML installed:
+From the repository root with Python 3.12+, PyYAML and SQLAlchemy installed (without SQLAlchemy, the SQLite tests are skipped):
 
 ```powershell
 python -m scripts.run_readiness_tests
@@ -43,11 +43,11 @@ Replace the placeholder with the actual reported model ID. Check all four cases:
 arithmetic, strict JSON, extraction and abstention. Exit code 0 means these
 four fixed synthetic tasks passed; it does not qualify the whole APEX platform.
 The report includes provider-call durations and declared token counts where
-available. No generated answer text is retained.
+available. No generated answer text is retained. The v2 qualification protocol requires an explicit normal completion reason (stop); missing or truncated completion is an error even when the answer text matches.
 
 ## 3. Compare two configurations
 
-Run both with the same context and time/token budgets and save the JSON reports
+Regenerate both reports using the v2 protocol; earlier v1 reports are not comparable. Run both with the same context and time/token budgets and save the JSON reports
 to UTF-8 files (e.g. `reference.json` and `candidate.json`).
 Use separate runs, manually loading the intended model before each run.
 

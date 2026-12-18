@@ -54,7 +54,7 @@ class ComparisonTests(unittest.TestCase):
 
     def test_reject_invalid_reports(self):
         candidate = report()
-        for key, value in (("suite_sha256", "0"*64), ("passed", True), ("success", False),
+        for key, value in (("schema", "apex.model-acceptance.v1"), ("suite_sha256", "0"*64), ("passed", True), ("success", False),
                            ("cases", candidate["cases"][:-1]), ("total", 3), ("backend", [])):
             with self.subTest(key=key):
                 altered = dict(candidate, **{key: value})
@@ -96,7 +96,7 @@ class Fixture(BaseHTTPRequestHandler):
         answer = next(c.answer for c in CASES if c.prompt == prompt)
         if self.server.fail:
             answer = "incorrect"
-        self.reply({"model": "test/model", "choices": [{"message": {"content": answer}, "finish_reason": "stop"}]})
+        self.reply({"model": "test/model", "choices": [{"message": {"content": answer}, "finish_reason": self.server.reason}]})
 
 
 class EndToEndCLI(unittest.TestCase):
@@ -104,6 +104,7 @@ class EndToEndCLI(unittest.TestCase):
         self.server = HTTPServer(("127.0.0.1", 0), Fixture)
         self.server.calls = []
         self.server.fail = False
+        self.server.reason = "stop"
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
 
@@ -144,6 +145,21 @@ class EndToEndCLI(unittest.TestCase):
             self.assertEqual(self.run_module("scripts.compare_acceptance", a, b).returncode, 2)
         self.assertEqual(len(self.server.calls), 8)
         self.assertTrue(all("tools" not in body for body in self.server.calls))
+
+    def test_truncated_exact_answer_is_not_pass(self):
+        self.server.reason = "length"
+        result = self.qualify()
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["cases"][0]["status"], "ERROR")
+        self.assertFalse(report["success"])
+        self.assertEqual(len(self.server.calls), 1)
+
+    def test_missing_finish_reason_is_not_pass(self):
+        self.server.reason = None
+        result = self.qualify()
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)["cases"][0]["status"], "ERROR")
 
     def test_unavailable_model_no_generation(self):
         result = self.qualify("missing")

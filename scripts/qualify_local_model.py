@@ -37,6 +37,8 @@ def main() -> int:
             endpoint=endpoint, prompt=prompt, max_tokens=256, temperature=0.0, timeout_s=args.timeout,
         ))
         observations.append(replace(result, elapsed_s=perf_counter() - started))
+        if result.finish_reason != "stop":
+            raise ValueError("provider did not report a complete stopped response")
         return result.model_used, result.text
 
     report = evaluate_model(args.model, generate)

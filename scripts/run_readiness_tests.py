@@ -41,6 +41,7 @@ READINESS_MODULES = (
     "tests.test_obs_and_registry",
     "tests.test_obs_capability",
     "tests.test_obs_status",
+    "tests.test_ollama_completion_integrity",
     "tests.test_paired_quality",
     "tests.test_policy",
     "tests.test_qualification_receipt",

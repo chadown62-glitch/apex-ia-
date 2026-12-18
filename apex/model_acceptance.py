@@ -32,7 +32,7 @@ CASES = (
 
 def suite_fingerprint() -> str:
     """Identify exact case data; evaluator behavior is versioned by schema."""
-    payload = json.dumps([asdict(case) for case in CASES], sort_keys=True,
+    payload = json.dumps({"protocol": "complete-response-v2", "cases": [asdict(case) for case in CASES]}, sort_keys=True,
                          separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
 
@@ -64,7 +64,8 @@ def evaluate_model(
 ) -> dict[str, object]:
     """generate(prompt) returns (actual model identity, final response).
     No model output is executed, no response is stored in this report.
-    The caller must enforce appropriate per-call time and token budgets.
+    The caller must enforce appropriate per-call time/token budgets and verify
+    that the provider reports a normally completed response (stop).
     """
     if not isinstance(expected_model, str) or not expected_model.strip():
         raise ValueError("explicit model identity required")
@@ -85,7 +86,7 @@ def evaluate_model(
         if status in ("MODEL_MISMATCH", "ERROR"):
             break
     return {
-        "schema": "apex.model-acceptance.v1",
+        "schema": "apex.model-acceptance.v2",
         "model": expected_model,
         "suite_sha256": suite_fingerprint(),
         "passed": sum(row["status"] == "PASS" for row in rows),
