@@ -43,6 +43,7 @@ from apex.policy.model import Action, Subject
 
 if TYPE_CHECKING:
     from apex.memory_context import ContextSelection
+    from apex.memory_vector_context import EmbeddingBatch
 
 
 def _utcnow() -> datetime:
@@ -170,26 +171,68 @@ class MemoryService:
         records need a separate complete authorized graph implementation.
         A bounded incomplete read never produces a partial relevance result.
         """
-        self.policy.authorize(requested_by, Action.READ_SHARED_MEMORY)
         from apex.memory_context import ContextSelection, select_context
 
-        if type(max_records) is not int or not 1 <= max_records <= 10000:
-            raise ValueError("invalid snapshot limit")
         now = _utcnow()
-        # Validate request parameters before touching storage.
-        select_context((), (), domain=domain, query=query, now=now,
-                       char_budget=char_budget, max_items=max_items)
-        rows = self._repo.list_shared_context_roots(domain=domain, limit=max_records + 1)
-        if len(rows) > max_records:
-            return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
-        # Defense in depth: never hand private or graph-linked content to the
-        # context selector, even if a repository implementation is incorrect.
-        if any(row.visibility != MemoryVisibility.SHARED or row.domain != domain
-               or row.kind != MemoryKind.SEMANTIC or row.supersedes_id is not None
-               for row in rows):
+        rows = self._shared_context_roots(
+            requested_by=requested_by, domain=domain, query=query, now=now,
+            char_budget=char_budget, max_items=max_items, max_records=max_records,
+        )
+        if rows is None:
             return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
         return select_context(rows, (), domain=domain, query=query, now=now,
                               char_budget=char_budget, max_items=max_items)
+
+    def select_shared_vector_context(
+        self, *, requested_by: Subject, domain: str, query: str,
+        embeddings: EmbeddingBatch, min_similarity: float = 0.5,
+        vector_weight: float = 1.0, char_budget: int = 4096,
+        max_items: int = 5, max_records: int = 1000,
+    ) -> ContextSelection:
+        """Explicit vector/hybrid selection on the same authorized isolated roots.
+
+        Supplied embeddings must cover exactly the current eligible content,
+        bound to its digests and query. No model invocation, cache, fallback,
+        graph expansion, collection, or memory mutation takes place.
+        """
+        from apex.memory_context import ContextSelection
+        from apex.memory_vector_context import select_vector_context
+
+        now = _utcnow()
+        rows = self._shared_context_roots(
+            requested_by=requested_by, domain=domain, query=query, now=now,
+            char_budget=char_budget, max_items=max_items, max_records=max_records,
+        )
+        if rows is None:
+            return ContextSelection("AMBIGUOUS_SNAPSHOT", (), 0)
+        return select_vector_context(
+            rows, (), domain=domain, query=query, now=now, embeddings=embeddings,
+            min_similarity=min_similarity, vector_weight=vector_weight,
+            char_budget=char_budget, max_items=max_items,
+        )
+
+    def _shared_context_roots(
+        self, *, requested_by: Subject, domain: str, query: str, now: datetime,
+        char_budget: int, max_items: int, max_records: int,
+    ) -> tuple[MemoryRecord, ...] | None:
+        """Single fail-closed read boundary for both retrieval modes."""
+        self.policy.authorize(requested_by, Action.READ_SHARED_MEMORY)
+        from apex.memory_context import _validate_request
+
+        if type(max_records) is not int or not 1 <= max_records <= 10000:
+            raise ValueError("invalid snapshot limit")
+        _validate_request(domain, query, now, char_budget, max_items)
+        rows = self._repo.list_shared_context_roots(domain=domain, limit=max_records + 1)
+        if not isinstance(rows, tuple) or len(rows) > max_records:
+            return None
+        # SQL excludes related records and roots with successors (including
+        # non-shared edges). Recheck visible row invariants before ranking.
+        if any(not isinstance(row, MemoryRecord)
+               or row.visibility != MemoryVisibility.SHARED or row.domain != domain
+               or row.kind != MemoryKind.SEMANTIC or row.supersedes_id is not None
+               for row in rows):
+            return None
+        return rows
 
     # -- relations SUPPORTS/CONTRADICTS --------------------------------------
 

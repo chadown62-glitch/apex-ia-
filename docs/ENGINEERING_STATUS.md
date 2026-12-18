@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-18 · Latest candidate: E137 (stacked review branch)**
+**Last updated: 2026-12-18 · Latest candidate: E138 (stacked review branch)**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E137](READINESS_E137.md) · [E136](READINESS_E136.md) · [E135](READINESS_E135.md) · [E134](READINESS_E134.md) · [E133](READINESS_E133.md) · [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E138](READINESS_E138.md) · [E137](READINESS_E137.md) · [E136](READINESS_E136.md) · [E135](READINESS_E135.md) · [E134](READINESS_E134.md) · [E133](READINESS_E133.md) · [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -23,7 +23,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 |---|---|---|---|
 | Model portability | Ollama and local LM Studio text provider | Local HTTP fixtures; historical Ollama tests; existing mission path with service double | Real model, OS and runtime validation |
 | Model evaluation | Fixed acceptance cases, 16-case technical JSON suite and strict paired comparison, complete-response protocol v2, paired and repeated comparisons, fixed-case retention audit, competency profiles | Synthetic fixtures and CLI integration tests | Independent, broader held-out benchmarks |
-| Semantic memory | Verified-record lexical selection, standalone digest-bound vector/hybrid ranking, paired three-mode labelled recall evaluation, opt-in local BGE-M3 public-fixture recipe and conservative shared-memory service access | Revision, contradiction, expiry, budget, recall and policy/service fixtures; SQLite tests passed on Linux and Windows | Full shared graph retrieval, PostgreSQL, actual embedding generation and live vector retrieval integration |
+| Semantic memory | Verified-record lexical selection, standalone digest-bound vector/hybrid ranking, paired three-mode labelled recall evaluation, opt-in local BGE-M3 public-fixture recipe and explicit lexical/vector/hybrid selection on isolated authorized shared-memory roots | Revision, contradiction, expiry, budget, recall and policy/service fixtures; SQLite tests passed on Linux and Windows | Full shared graph retrieval, PostgreSQL, actual embedding generation and target-runtime wiring |
 | Fine-tuning | Grouped split, immutable adapter plan, aggregate corpus and local tokenizer segment profiles, native tokenizer CI gate, corpus integrity, declared-memory preflight CLI and read-only adapter digest and declared metadata compatibility checks | Leakage, digest and CLI tests | Authorized training data, real LoRA/QLoRA runs and retention evaluation |
 | Hardware | Provider latency/declared token counts, host-visible RAM and optional NVIDIA inventory, target PC before/after recipe | Linux local CLI and synthetic NVIDIA parser/timeout fixtures; no Windows run | Target-machine inventory, measured VRAM/RAM peaks and loading tests |
 | Goal/quality engine | Deterministic quality/evidence contracts integrated into candidate; fixed judge qualification, descriptive panel audit and offline text review CLI | E095, E105 and E106–E108 tests | Independent judge calibration on real models; integrated product/runtime validation |
@@ -34,6 +34,8 @@ delivery. No newly fully qualified production feature is asserted by this status
 page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
+
+**E138 selected local evidence:** 99 executed, 93 passed, six SQLite cases skipped (SQLAlchemy absent). Eleven new tests: ten service tests and one SQLite case. No new permission, model call, storage write or widened graph. Exact-head hosted and physical validation pending.
 
 **E137 selected local evidence:** original head 377 executed, 374 passed, three optional native cases skipped locally. 17 new local embedding recipe tests with transport doubles. Hosted original head b507ed7: 737 passed / four skipped per OS; full 1,518 vs 1,501 base, identical 65 failure/error identities (run 50317782910). Claude's PR #59 follow-up clarifies WSL/Windows loopback and adds a static redacted CLI hint, with 76 focused tests passed locally (one additional test). Follow-up CI, real BGE-M3 and target PC run pending.
 
@@ -141,6 +143,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E135 | Shared conservative eligibility with standalone vector/hybrid context ranking | [E135](READINESS_E135.md) |
 | E136 | Paired lexical/vector/hybrid recall evaluation | [E136](READINESS_E136.md) |
 | E137 | Local BGE-M3 public synthetic embedding recipe | [E137](READINESS_E137.md) |
+| E138 | Explicit shared vector/hybrid retrieval through existing isolated-root policy boundary | [E138](READINESS_E138.md) |
 
 ## Quality policy
 
@@ -182,3 +185,5 @@ E135 extends E134 as a separate review candidate; 18 new tests, 345 selected loc
 E136 extends E135 as a separate review candidate; 15 new tests, 360 selected local executed, 357 passed and three skipped.
 
 E137 extends E136 as a separate review candidate; 17 new tests, 377 selected local executed, 374 passed and three skipped.
+
+E138 extends corrected E137 as a separate review candidate: ten new service tests and one SQLite test; 99 focused local executed, 93 passed, six SQLite skips.

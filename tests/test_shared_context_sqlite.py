@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from apex.memory.model import MemoryKind, MemoryRecord, MemoryRelation, MemoryVisibility, RelationType, VerificationStatus
 from apex.memory.service import MemoryService
 from apex.policy.model import Subject
+from tests.test_shared_context_service import embedding_batch
 
 
 @unittest.skipUnless(importlib.util.find_spec("sqlalchemy"), "SQLite ORM test requires SQLAlchemy")
@@ -75,3 +76,25 @@ class SharedContextSQLiteTests(unittest.TestCase):
         self.insert()
         self.insert()
         self.assertEqual(self.select(max_records=1).status, "AMBIGUOUS_SNAPSHOT")
+
+    def test_vector_retrieval_excludes_private_wrong_domain_and_hidden_edges(self):
+        wanted = self.insert()
+        self.insert(shared=False, content="private fixture")
+        self.insert(domain="other", content="other domain fixture")
+        old = self.insert()
+        self.insert(shared=False, supersedes_id=old.id)
+        related, private = self.insert(), self.insert(shared=False)
+        self.repo.create_relation(MemoryRelation.new(
+            source_id=private.id, target_id=related.id,
+            relation=RelationType.CONTRADICTS, provenance="private fixture",
+            created_by=Subject.HUMAN.value))
+        self.insert(verification_status=VerificationStatus.UNCERTAIN)
+        query = "frame dimensions"
+        def select_vector(records):
+            return self.service.select_shared_vector_context(
+                requested_by=Subject.HUMAN, domain="camera", query=query,
+                embeddings=embedding_batch(query, records), vector_weight=.6)
+        self.assertEqual([x.record_id for x in select_vector((wanted,)).items], [wanted.id])
+        for excluded in (old, related, private):
+            with self.subTest(record_id=excluded.id), self.assertRaises(ValueError):
+                select_vector((wanted, excluded))
