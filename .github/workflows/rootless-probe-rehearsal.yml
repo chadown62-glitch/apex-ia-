@@ -1,0 +1,29 @@
+# Branch-scoped measurement for docs/ROOTLESS_SANDBOX_DESIGN.md (#38).
+# Runs the probe as the UNPRIVILEGED runner user: no sudo anywhere. Not shared
+# CI; drop before integration.
+name: rootless-probe-rehearsal
+
+on:
+  push:
+    branches: [claude/rootless-sandbox-design]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe as the unprivileged runner user
+        run: bash scripts/probe_rootless_sandbox.sh | tee probe-${{ matrix.os }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rootless-probe-${{ matrix.os }}
+          path: probe-${{ matrix.os }}.txt
