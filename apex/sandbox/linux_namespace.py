@@ -17,8 +17,10 @@ lisible), pas de seccomp-bpf (aucun appel système n'est filtré). Registre :
 
 from __future__ import annotations
 
+import contextlib
 import math
 import os
+import re
 import shlex
 import signal
 import subprocess
@@ -48,6 +50,65 @@ from apex.sandbox.result import SandboxResult
 _MAX_CAPTURE_BYTES = 64 * 1024
 
 _V1_CONTROLLERS = ("cpu", "memory", "pids")
+
+#: Code de sortie du script d'enrobage quand le placement dans les cgroups
+#: n'a pas pu être établi ou vérifié — la charge utile n'est alors JAMAIS
+#: lancée (sortie avant `exec`).
+_PLACEMENT_FAILED_EXIT = 125
+
+
+class ContainmentSetupError(Exception):
+    """Une limite obligatoire n'a pas pu être posée ou relue : l'exécution
+    est refusée avant tout lancement de la charge utile."""
+
+
+def _swap_active() -> bool:
+    """Au moins une zone de swap active (`/proc/swaps` au-delà de l'en-tête)."""
+    try:
+        with open("/proc/swaps") as fh:
+            return len([line for line in fh if line.strip()]) > 1
+    except OSError:
+        return False
+
+
+def _cgroup_mount_for(path: str) -> tuple[str, str] | None:
+    """(point de montage, racine du montage) du cgroup qui contient `path`,
+    lus dans /proc/self/mountinfo — le plus long préfixe gagne."""
+    best: tuple[str, str] | None = None
+    try:
+        with open("/proc/self/mountinfo") as fh:
+            for line in fh:
+                left, _, right = line.partition(" - ")
+                fields, fstype = left.split(), right.split()[:1]
+                if len(fields) < 5 or fstype not in (["cgroup"], ["cgroup2"]):
+                    continue
+                root, mountpoint = fields[3], fields[4]
+                if (path == mountpoint or path.startswith(mountpoint.rstrip("/") + "/")) and (
+                    best is None or len(mountpoint) > len(best[0])
+                ):
+                    best = (mountpoint, root)
+    except OSError:
+        return None
+    return best
+
+
+def placement_patterns(cgroup_paths: dict[str, str]) -> list[str]:
+    """Motifs `grep -E` que /proc/self/cgroup DOIT satisfaire une fois le
+    processus placé — un par cgroup. Chemin attendu = racine du montage +
+    chemin relatif au point de montage (correct aussi sous cgroup namespace)."""
+    patterns: list[str] = []
+    for key, path in cgroup_paths.items():
+        mount = _cgroup_mount_for(path)
+        if mount is None:
+            raise ContainmentSetupError(f"montage cgroup introuvable pour {path}")
+        mountpoint, root = mount
+        parts = [p for p in (root.strip("/"), path[len(mountpoint):].strip("/")) if p]
+        rel = "/" + "/".join(parts)  # jamais `normpath` : il conserve un « // » initial (POSIX)
+        if key == "unified":
+            patterns.append(f"^0::{re.escape(rel)}$")
+        else:
+            patterns.append(f"^[0-9]+:([^:]*,)?{re.escape(key)}(,[^:]*)?:{re.escape(rel)}$")
+    return patterns
 
 
 def _cgroup_base(controller: str, name: str) -> str:
@@ -87,7 +148,18 @@ class LinuxNamespaceSandbox(SandboxProvider):
             )
 
         cgroup_name = f"apex_{uuid.uuid4().hex[:16]}"
-        cgroup_paths = self._create_cgroups(cgroup_name, spec)
+        cgroup_paths: dict[str, str] = {}
+        try:
+            self._create_cgroups(cgroup_name, spec, cgroup_paths)
+            self._verify_limits(cgroup_paths, spec)
+            patterns = placement_patterns(cgroup_paths)
+        except (ContainmentSetupError, OSError) as exc:
+            cleanup_errors = self._cleanup_cgroups(cgroup_paths)
+            return self._containment_failure_result(
+                spec, report, f"limites obligatoires non établies avant exécution : {exc}",
+                cgroup_name=cgroup_name, cleanup_errors=cleanup_errors,
+            )
+        marker = f"APEX_CONTAINMENT_OK {uuid.uuid4().hex}"
         started = time.perf_counter()
         proc: subprocess.Popen | None = None
         timed_out = False
@@ -95,7 +167,7 @@ class LinuxNamespaceSandbox(SandboxProvider):
         creation_error: str | None = None
 
         try:
-            argv = self._build_argv(spec, cgroup_paths)
+            argv = self._build_argv(spec, cgroup_paths, patterns=patterns, marker=marker)
             try:
                 proc = subprocess.Popen(
                     argv,
@@ -128,7 +200,7 @@ class LinuxNamespaceSandbox(SandboxProvider):
             unified = cgroup_paths.get("unified")
             memory_peak_bytes, oom = self._read_memory_stats(cgroup_paths.get("memory") or unified)
             pids_peak, pid_limit_hit = self._read_pids_stats(cgroup_paths.get("pids") or unified)
-            self._cleanup_cgroups(cgroup_paths)
+            cleanup_errors = self._cleanup_cgroups(cgroup_paths)
 
         if creation_error is not None:
             return self._creation_failure_result(spec, report, creation_error)
@@ -140,6 +212,14 @@ class LinuxNamespaceSandbox(SandboxProvider):
 
         stdout = stdout_bytes.decode("utf-8", errors="replace")
         stderr = stderr_bytes.decode("utf-8", errors="replace")
+        # Preuve POSITIVE que confinement et placement étaient établis avant
+        # la charge utile : le script d'enrobage n'émet ce marqueur (nonce
+        # par exécution) qu'après avoir vérifié /proc/self/cgroup et monté la
+        # racine en lecture seule, juste avant `exec`. Absent = la charge
+        # utile n'a jamais démarré sous confinement confirmé.
+        containment_confirmed = stderr.startswith(marker + "\n")
+        if containment_confirmed:
+            stderr = stderr[len(marker) + 1:]
         stdout_truncated = len(stdout) > _MAX_CAPTURE_BYTES
         stderr_truncated = len(stderr) > _MAX_CAPTURE_BYTES
         stdout = stdout[:_MAX_CAPTURE_BYTES]
@@ -169,6 +249,24 @@ class LinuxNamespaceSandbox(SandboxProvider):
             exit_code=exit_code, signal_num=signal_num, timed_out=timed_out,
             oom=oom, pid_limit_hit=pid_limit_hit, stderr=stderr, cancelled=cancelled,
         )
+        containment_error: str | None = None
+        if not containment_confirmed and not cancelled and not timed_out:
+            containment_error = (
+                "confinement non confirmé avant exécution (placement cgroup ou montage en échec) — "
+                "charge utile non lancée"
+            )
+        elif cleanup_errors:
+            containment_error = f"nettoyage du confinement incomplet : {'; '.join(cleanup_errors)}"
+        if containment_error is not None and status in (ExecutionStatus.SUCCESS, ExecutionStatus.FAILED):
+            status = ExecutionStatus.FAILED
+        facts: dict[str, Any] = {
+            "cgroup_name": cgroup_name, "isolation_detail": report.detail,
+            "containment_confirmed": containment_confirmed,
+        }
+        if containment_error is not None:
+            facts["containment_error"] = containment_error
+        if cleanup_errors:
+            facts["containment_cleanup_errors"] = list(cleanup_errors)
 
         return SandboxResult(
             mission_id=spec.mission_id,
@@ -186,8 +284,11 @@ class LinuxNamespaceSandbox(SandboxProvider):
             pids_peak=Measurement.real(pids_peak) if pids_peak is not None else Measurement.unknown(),
             stdout=stdout, stderr=stderr,
             stdout_truncated=stdout_truncated, stderr_truncated=stderr_truncated,
-            error_detail=None if status is ExecutionStatus.SUCCESS else self._error_summary(status, stderr),
-            facts={"cgroup_name": cgroup_name, "isolation_detail": report.detail},
+            error_detail=(
+                containment_error if containment_error is not None
+                else None if status is ExecutionStatus.SUCCESS else self._error_summary(status, stderr)
+            ),
+            facts=facts,
         )
 
     def _kill_process_group(self, proc: subprocess.Popen) -> None:
@@ -232,9 +333,32 @@ class LinuxNamespaceSandbox(SandboxProvider):
             error_detail=f"création de la sandbox impossible : {error}",
         )
 
+    def _containment_failure_result(
+        self, spec: SandboxSpec, report: SandboxCapabilityReport, error: str, *,
+        cgroup_name: str, cleanup_errors: list[str],
+    ) -> SandboxResult:
+        """Refus AVANT lancement : aucune charge utile n'a été exécutée."""
+        facts: dict[str, Any] = {
+            "cgroup_name": cgroup_name, "isolation_detail": report.detail,
+            "containment_confirmed": False, "containment_error": error, "payload_started": False,
+        }
+        if cleanup_errors:
+            facts["containment_cleanup_errors"] = list(cleanup_errors)
+        return SandboxResult(
+            mission_id=spec.mission_id, clone_id=spec.clone_id,
+            status=ExecutionStatus.FAILED, isolation_level=report.level,
+            exit_code=Measurement.unknown(), signal=Measurement.unknown(),
+            elapsed_s=Measurement.real(0.0), cpu_time_s=Measurement.unknown(),
+            memory_peak_mb=Measurement.unknown(), pids_peak=Measurement.unknown(),
+            stdout="", stderr="", stdout_truncated=False, stderr_truncated=False,
+            error_detail=error, facts=facts,
+        )
+
     # -- construction de la commande isolée ------------------------------
 
-    def _build_argv(self, spec: SandboxSpec, cgroup_paths: dict[str, str]) -> list[str]:
+    def _build_argv(
+        self, spec: SandboxSpec, cgroup_paths: dict[str, str], *, patterns: list[str], marker: str,
+    ) -> list[str]:
         cpu_seconds = max(1, math.ceil(spec.limits.timeout_s) + 2)
         # RLIMIT_AS volontairement plus généreux (x1.5) que le cgroup mémoire :
         # le cgroup (limite réelle, noyau, mesurable via memory.failcnt) doit
@@ -251,9 +375,16 @@ class LinuxNamespaceSandbox(SandboxProvider):
         # dans le cgroup, laissant le vrai travail namespacé hors de toute
         # limite réelle. Un processus qui s'auto-assigne avant de forker quoi
         # que ce soit élimine cette course — vérifié par test d'intégration.
+        # Placement OBLIGATOIRE : un échec d'écriture ou un placement non
+        # constaté dans /proc/self/cgroup arrête le script AVANT la charge
+        # utile (code _PLACEMENT_FAILED_EXIT, aucun marqueur émis).
+        fail = f"exit {_PLACEMENT_FAILED_EXIT}"
         cgroup_self_assign = "\n".join(
-            f"echo $$ > {shlex.quote(path)}/cgroup.procs 2>/dev/null || true"
-            for path in cgroup_paths.values()
+            [
+                f"echo $$ > {shlex.quote(path)}/cgroup.procs || {fail}"
+                for path in cgroup_paths.values()
+            ]
+            + [f"grep -Eq {shlex.quote(pattern)} /proc/self/cgroup || {fail}" for pattern in patterns]
         )
         script = (
             f"{cgroup_self_assign}\n"
@@ -265,6 +396,7 @@ class LinuxNamespaceSandbox(SandboxProvider):
             "mount -o remount,ro,bind /\n"
             "cd /tmp/work\n"
             f"ulimit -t {cpu_seconds} -v {address_space_kb} -u {spec.limits.pids_limit} -f {file_size_kb}\n"
+            f"echo {shlex.quote(marker)} >&2\n"
             f"exec setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs {command}\n"
         )
         return [
@@ -281,56 +413,95 @@ class LinuxNamespaceSandbox(SandboxProvider):
 
     # -- cgroups ---------------------------------------------------------
 
-    def _create_cgroups(self, name: str, spec: SandboxSpec) -> dict[str, str]:
-        if self._cgroup_version() == "v2":
-            return self._create_cgroup_v2(name, spec)
-        paths: dict[str, str] = {}
+    def _write_limit(self, path: str, filename: str, value: str) -> None:
+        """Écriture OBLIGATOIRE d'une limite — lève ContainmentSetupError."""
+        try:
+            with open(os.path.join(path, filename), "w") as fh:
+                fh.write(value)
+        except OSError as exc:
+            raise ContainmentSetupError(f"écriture de {filename}={value} refusée dans {path} ({exc})") from exc
+
+    def _expected_limits(self, spec: SandboxSpec, layout: str) -> dict[str, list[tuple[str, str]]]:
+        """Limites obligatoires, par clé de `cgroup_paths`, telles qu'elles
+        doivent être RELUES après écriture."""
         limits = spec.limits
-        writes = {
-            "cpu": [
-                ("cpu.cfs_period_us", "100000"),
-                ("cpu.cfs_quota_us", str(max(1000, int(limits.cpu_cores * 100_000)))),
-            ],
-            "memory": [
-                ("memory.limit_in_bytes", str(limits.memory_mb * 1024 * 1024)),
-                ("memory.swappiness", "0"),
-            ],
+        quota = max(1000, int(limits.cpu_cores * 100_000))
+        memory = str(limits.memory_mb * 1024 * 1024)
+        if layout == "v2":
+            return {"unified": [
+                ("cpu.max", f"{quota} 100000"), ("memory.max", memory), ("pids.max", str(limits.pids_limit)),
+            ]}
+        return {
+            "cpu": [("cpu.cfs_period_us", "100000"), ("cpu.cfs_quota_us", str(quota))],
+            "memory": [("memory.limit_in_bytes", memory)],
             "pids": [("pids.max", str(limits.pids_limit))],
         }
-        for controller in _V1_CONTROLLERS:
-            path = _cgroup_base(controller, name)
-            os.makedirs(path, exist_ok=True)
-            for filename, value in writes[controller]:
-                try:
-                    with open(os.path.join(path, filename), "w") as fh:
-                        fh.write(value)
-                except OSError:
-                    pass  # best-effort par fichier ; l'absence de limite reste visible dans facts/measurements
-            paths[controller] = path
+
+    def _swap_bound(self, paths: dict[str, str], spec: SandboxSpec) -> list[tuple[str, str, str]]:
+        """Borne de swap obligatoire QUAND un swap est actif : sans elle, la
+        limite mémoire ne borne que la RAM et un processus peut déborder en
+        swap au lieu d'être tué. (clé, fichier, valeur) à écrire puis relire ;
+        lève ContainmentSetupError si aucune borne n'est possible."""
+        memory = str(spec.limits.memory_mb * 1024 * 1024)
+        if "unified" in paths:
+            target = ("unified", "memory.swap.max", "0")
+        else:
+            target = ("memory", "memory.memsw.limit_in_bytes", memory)
+        key, filename, _ = target
+        if os.path.exists(os.path.join(paths[key], filename)):
+            return [target]
+        if _swap_active():
+            raise ContainmentSetupError(
+                f"swap actif mais {filename} absent : la limite mémoire ne serait pas bornée"
+            )
+        return []
+
+    def _create_cgroups(
+        self, name: str, spec: SandboxSpec, paths: dict[str, str] | None = None,
+    ) -> dict[str, str]:
+        """Remplit `paths` AU FUR ET À MESURE de la création : en cas d'échec
+        partiel, l'appelant nettoie exactement ce qui a été créé."""
+        if paths is None:
+            paths = {}
+        if self._cgroup_version() == "v2":
+            path = os.path.join(ensure_v2_parent(), name)
+            os.makedirs(path, exist_ok=False)
+            paths["unified"] = path
+        else:
+            for controller in _V1_CONTROLLERS:
+                path = _cgroup_base(controller, name)
+                os.makedirs(path, exist_ok=False)
+                paths[controller] = path
+        layout = "v2" if "unified" in paths else "v1"
+        for key, writes in self._expected_limits(spec, layout).items():
+            for filename, value in writes:
+                self._write_limit(paths[key], filename, value)
+        for key, filename, value in self._swap_bound(paths, spec):
+            self._write_limit(paths[key], filename, value)
+        if layout == "v1":
+            # Complément best-effort (n'est pas une borne) : préférer la
+            # récupération de cache au swap.
+            with contextlib.suppress(ContainmentSetupError):
+                self._write_limit(paths["memory"], "memory.swappiness", "0")
         return paths
 
-    def _create_cgroup_v2(self, name: str, spec: SandboxSpec) -> dict[str, str]:
-        """Hiérarchie unifiée : UN cgroup porte les trois limites. Clés
-        `memory` et `pids` pointent sur le même répertoire, pour que la
-        lecture des mesures et le nettoyage restent communs aux deux
-        dispositions."""
-        limits = spec.limits
-        path = os.path.join(ensure_v2_parent(), name)
-        os.makedirs(path, exist_ok=True)
-        writes = [
-            ("cpu.max", f"{max(1000, int(limits.cpu_cores * 100_000))} 100000"),
-            ("memory.max", str(limits.memory_mb * 1024 * 1024)),
-            # Équivalent v2 de `memory.swappiness = 0` : aucune échappée en swap.
-            ("memory.swap.max", "0"),
-            ("pids.max", str(limits.pids_limit)),
+    def _verify_limits(self, paths: dict[str, str], spec: SandboxSpec) -> None:
+        """Relit CHAQUE limite obligatoire — une écriture acceptée mais
+        ajustée par le noyau (ou un fichier factice) est un refus."""
+        layout = "v2" if "unified" in paths else "v1"
+        expected = [
+            (key, filename, value)
+            for key, writes in self._expected_limits(spec, layout).items() for filename, value in writes
         ]
-        for filename, value in writes:
+        expected += self._swap_bound(paths, spec)
+        for key, filename, value in expected:
             try:
-                with open(os.path.join(path, filename), "w") as fh:
-                    fh.write(value)
-            except OSError:
-                pass  # best-effort par fichier, comme v1 ; l'absence de limite reste visible
-        return {"unified": path}
+                with open(os.path.join(paths[key], filename)) as fh:
+                    actual = fh.read().strip()
+            except OSError as exc:
+                raise ContainmentSetupError(f"relecture de {filename} impossible ({exc})") from exc
+            if actual != value:
+                raise ContainmentSetupError(f"{filename} relu {actual!r}, attendu {value!r}")
 
     def _assign_cgroups(self, pid: int, paths: dict[str, str]) -> None:
         for path in paths.values():
@@ -346,7 +517,15 @@ class LinuxNamespaceSandbox(SandboxProvider):
         if os.path.exists(os.path.join(path, "memory.max_usage_in_bytes")):
             peak = self._read_int(os.path.join(path, "memory.max_usage_in_bytes"))
             failcnt = self._read_int(os.path.join(path, "memory.failcnt"))
-            return peak, bool(failcnt)
+            # Avec la borne de swap (`memory.memsw.limit_in_bytes` = limite
+            # mémoire), c'est la limite mémoire+swap qui est atteinte la
+            # première : son propre compteur porte alors le dépassement.
+            # `memory.oom_control` (clé `oom_kill`) est le constat direct
+            # d'un processus tué par l'OOM killer du cgroup — observé seul
+            # non nul quand la borne de swap est posée.
+            memsw_failcnt = self._read_int(os.path.join(path, "memory.memsw.failcnt"))
+            oom_kills = self._read_keyed(os.path.join(path, "memory.oom_control")).get("oom_kill", 0)
+            return peak, bool(failcnt or memsw_failcnt or oom_kills)
         # v2 : `memory.peak` (noyau ≥ 5.19) ; même sens que `failcnt` v1 = la
         # limite a été atteinte (`max`) ou un processus tué (`oom_kill`).
         peak = self._read_int(os.path.join(path, "memory.peak"))
@@ -389,19 +568,34 @@ class LinuxNamespaceSandbox(SandboxProvider):
         except (OSError, ValueError):
             return None
 
-    def _cleanup_cgroups(self, paths: dict[str, str]) -> None:
+    def _cleanup_cgroups(self, paths: dict[str, str]) -> list[str]:
         """Nettoyage garanti — appelé depuis un `finally`. Avant `rmdir`
         (qui échoue tant qu'un processus reste membre), on tue explicitement
         tout pid encore listé dans `cgroup.procs` — filet de sécurité
         indépendant du kill par groupe de processus (`_kill_process_group`),
-        au cas où un futur workload changerait son propre pgid."""
+        au cas où un futur workload changerait son propre pgid. Retourne les
+        échecs (jamais ignorés en silence) : l'appelant les remonte et
+        empêche un résultat SUCCESS."""
         for path in paths.values():
             self._kill_stragglers(path)
+        errors: list[str] = []
         for path in paths.values():
-            try:
-                os.rmdir(path)
-            except OSError:
-                pass  # voir tests/test_sandbox_security.py::test_no_process_leak_after_* pour la vérification
+            removed = False
+            last: OSError | None = None
+            for _ in range(20):  # le noyau peut retarder la sortie d'un processus tout juste tué
+                try:
+                    os.rmdir(path)
+                    removed = True
+                    break
+                except FileNotFoundError:
+                    removed = True
+                    break
+                except OSError as exc:
+                    last = exc
+                    time.sleep(0.05)
+            if not removed:
+                errors.append(f"{path} non supprimé ({last})")
+        return errors
 
     def _kill_stragglers(self, cgroup_path: str) -> None:
         try:

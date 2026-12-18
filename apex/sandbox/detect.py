@@ -53,24 +53,46 @@ def cgroup_layout() -> str:
     return "v1"
 
 
-def _enable_v2_controllers(path: str) -> None:
+def _enable_v2_controllers(path: str) -> list[str]:
     """Active cpu/memory/pids pour les ENFANTS de `path` ; lève OSError si le
-    noyau refuse (contrôleur absent, cgroup avec processus internes…)."""
+    noyau refuse (contrôleur absent, cgroup avec processus internes…).
+    Retourne les contrôleurs RÉELLEMENT activés par cet appel (vide si
+    rien n'a changé) — un effet persistant sur l'hôte, à déclarer."""
     with open(os.path.join(path, "cgroup.subtree_control")) as fh:
         enabled = set(fh.read().split())
     missing = [c for c in _V2_CONTROLLERS if c not in enabled]
     if missing:
         with open(os.path.join(path, "cgroup.subtree_control"), "w") as fh:
             fh.write(" ".join(f"+{c}" for c in missing))
+    return missing
+
+
+def ensure_v2_parent_with_effects() -> tuple[str, list[str]]:
+    """Comme `ensure_v2_parent`, et décrit les effets PERSISTANTS produits
+    sur l'hôte par CET appel (aucun si tout existait déjà). Ces effets ne
+    sont jamais annulés : `/sys/fs/cgroup/apex` et la délégation de
+    contrôleurs restent en place pour les exécutions suivantes."""
+    effects: list[str] = []
+    enabled_root = _enable_v2_controllers(CGROUP_ROOT)
+    if enabled_root:
+        effects.append(
+            f"{CGROUP_ROOT}/cgroup.subtree_control : activé {' '.join('+' + c for c in enabled_root)}"
+        )
+    if not os.path.isdir(V2_PARENT):
+        os.makedirs(V2_PARENT, exist_ok=True)
+        effects.append(f"{V2_PARENT} créé (conservé, réutilisé par chaque exécution)")
+    enabled_parent = _enable_v2_controllers(V2_PARENT)
+    if enabled_parent:
+        effects.append(
+            f"{V2_PARENT}/cgroup.subtree_control : activé {' '.join('+' + c for c in enabled_parent)}"
+        )
+    return V2_PARENT, effects
 
 
 def ensure_v2_parent() -> str:
     """Crée (si besoin) le parent v2 du Sandbox et y délègue cpu/memory/pids.
     Idempotent. Lève OSError si la hiérarchie ne le permet pas."""
-    _enable_v2_controllers(CGROUP_ROOT)
-    os.makedirs(V2_PARENT, exist_ok=True)
-    _enable_v2_controllers(V2_PARENT)
-    return V2_PARENT
+    return ensure_v2_parent_with_effects()[0]
 
 
 def _run(argv: list[str], *, timeout_s: float = _PROBE_TIMEOUT_S) -> subprocess.CompletedProcess:
@@ -130,12 +152,19 @@ def _check_cgroups_v1_writable() -> tuple[bool, str, dict[str, bool]]:
     return False, f"contrôleurs cgroup v1 non écriviables : {', '.join(missing)}", per_controller
 
 
+#: Effets persistants produits sur l'hôte par la DERNIÈRE détection v2
+#: (rempli par `_check_cgroups_v2_writable`, publié par `detect_capabilities`).
+_last_v2_effects: list[str] = []
+
+
 def _check_cgroups_v2_writable() -> tuple[bool, str, dict[str, bool]]:
     """Même discipline que v1 : un cgroup réellement créé sous le parent du
     Sandbox, une limite réellement écrite par contrôleur, puis supprimé."""
-    per_controller = {c: False for c in _V2_CONTROLLERS}
+    per_controller = dict.fromkeys(_V2_CONTROLLERS, False)
+    _last_v2_effects.clear()
     try:
-        parent = ensure_v2_parent()
+        parent, effects = ensure_v2_parent_with_effects()
+        _last_v2_effects.extend(effects)
     except OSError as exc:
         return False, f"cgroups v2 : contrôleurs non délégables ({exc})", per_controller
     path = f"{parent}/apex_detect_{uuid.uuid4().hex[:8]}"
@@ -248,11 +277,31 @@ def detect_capabilities() -> SandboxCapabilityReport:
     docker_ok, docker_detail = _check_docker_daemon()
     seccomp_ok, seccomp_detail = _check_seccomp()
 
+    transient = [
+        "cgroup de sonde apex_detect_* créé puis supprimé "
+        + ("sous " + V2_PARENT if cg_layout == "v2" else "sous chaque contrôleur v1 (cpu, memory, pids)"),
+        "processus de sonde lancés via unshare/setpriv, terminés",
+    ]
+    persistent = list(_last_v2_effects) if cg_layout == "v2" else []
+    in_place = (
+        [f"{V2_PARENT} présent avec cpu/memory/pids délégués (laissé en place pour les exécutions)"]
+        if cg_layout == "v2" and os.path.isdir(V2_PARENT) else []
+    )
     facts = {
         "namespaces": ns_detail,
         "cgroups": cg_detail,
         "cgroups_version": cg_layout,
         "cgroups_per_controller": cg_facts,
+        # Clés historiques conservées pour compatibilité (même sens qu'avant
+        # le support v2 : résultat de la sonde v1). Sur un hôte v2, la sonde
+        # v1 n'est pas exécutée — `None`, jamais un faux négatif mesuré.
+        "cgroups_v1": cg_detail if cg_layout == "v1" else None,
+        "cgroups_v1_per_controller": cg_facts if cg_layout == "v1" else None,
+        "host_side_effects": {
+            "persistent_created_now": persistent,
+            "persistent_in_place": in_place,
+            "transient": transient,
+        },
         "privilege_drop": priv_detail,
         "network_isolation": net_detail,
         "docker_daemon": docker_detail,
@@ -266,6 +315,8 @@ def detect_capabilities() -> SandboxCapabilityReport:
             "réseau coupé, tous vérifiés empiriquement. PAS container-grade : aucun jail de "
             "filesystem (pivot_root) ni seccomp-bpf."
         )
+        if persistent:
+            detail += " Effets persistants sur l'hôte : " + " ; ".join(persistent) + "."
     else:
         # `resource.setrlimit` (stdlib) est toujours disponible sur Linux — c'est le
         # seul repli honnête : jamais NONE tant qu'au moins les rlimits fonctionnent.
