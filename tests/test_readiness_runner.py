@@ -24,5 +24,5 @@ class ReadinessRunnerTests(unittest.TestCase):
                      "tests.test_judge_panel_audit", "tests.test_qualification_register_report",
                      "tests.test_qualification_dashboard",
                      "tests.test_qualification_register_diff",
-                     "tests.test_corpus_profile"):
+                     "tests.test_corpus_profile", "tests.test_tokenizer_profile"):
             self.assertIn(name, READINESS_MODULES)
