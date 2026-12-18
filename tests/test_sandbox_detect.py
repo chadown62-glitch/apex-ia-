@@ -10,10 +10,15 @@ résultat n'est jamais extrapolé à une autre machine.
 
 from __future__ import annotations
 
+import os
+import socket
 import unittest
 
 from apex.sandbox.detect import (
     _check_cgroups_v1_writable,
+    _check_cgroups_v2_writable,
+    _check_cgroups_writable,
+    cgroup_layout,
     _check_docker_daemon,
     _check_namespaces,
     _check_network_isolation,
@@ -21,6 +26,26 @@ from apex.sandbox.detect import (
     detect_capabilities,
 )
 from apex.sandbox.model import IsolationLevel
+
+
+def _docker_daemon_answers_ping() -> bool:
+    """Oracle INDÉPENDANT du code testé : `GET /_ping` directement sur le
+    socket Unix du démon, sans passer par le CLI `docker` qu'utilise
+    `_check_docker_daemon`. Le test compare les deux constats au lieu de
+    figer l'état d'une machine particulière."""
+    path = "/var/run/docker.sock"
+    if not os.path.exists(path):
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(5)
+            sock.connect(path)
+            sock.sendall(b"GET /_ping HTTP/1.0\r\nHost: docker\r\n\r\n")
+            reply = sock.recv(256)
+    except OSError:
+        return False
+    status_line = reply.split(b"\r\n", 1)[0]
+    return status_line.startswith(b"HTTP/1.") and status_line.split(b" ")[1:2] == [b"200"]
 
 
 class TestIndividualChecks(unittest.TestCase):
@@ -33,10 +58,22 @@ class TestIndividualChecks(unittest.TestCase):
         self.assertTrue(ok, detail)
         self.assertIn("succès", detail)
 
-    def test_cgroups_v1_check_writes_and_removes_a_real_directory(self) -> None:
-        ok, detail, per_controller = _check_cgroups_v1_writable()
+    def test_cgroups_check_writes_and_removes_a_real_directory(self) -> None:
+        """La vérification de la disposition RÉELLE de cette machine (v1 ou
+        v2) crée, écrit et supprime un cgroup pour chaque contrôleur."""
+        ok, detail, per_controller, layout = _check_cgroups_writable()
+        self.assertEqual(layout, cgroup_layout())
         self.assertTrue(ok, detail)
         self.assertEqual(per_controller, {"cpu": True, "memory": True, "pids": True})
+        self.assertIn(f"({layout})", detail)
+
+    def test_the_other_layout_is_honestly_reported_unusable(self) -> None:
+        """Sur une machine v1, la vérification v2 ne prétend rien (et
+        inversement) : aucune disposition n'est supposée."""
+        other = _check_cgroups_v2_writable if cgroup_layout() == "v1" else _check_cgroups_v1_writable
+        ok, detail, _per_controller = other()
+        self.assertFalse(ok)
+        self.assertTrue(detail)
 
     def test_privilege_drop_actually_changes_uid(self) -> None:
         ok, detail = _check_privilege_drop()
@@ -47,12 +84,12 @@ class TestIndividualChecks(unittest.TestCase):
         ok, detail = _check_network_isolation()
         self.assertTrue(ok, detail)
 
-    def test_docker_daemon_is_honestly_reported_unreachable(self) -> None:
-        """Le CLI docker est présent sur cette machine, le démon ne l'est
-        pas — ce test échouerait franchement si un jour un démon apparaît,
-        ce qui est le comportement voulu (jamais une supposition figée)."""
+    def test_docker_daemon_is_honestly_reported(self) -> None:
+        """Le constat doit correspondre à l'état RÉEL du démon, établi par un
+        oracle indépendant (socket, pas le CLI) — joignable sur un runner
+        GitHub, absent sur la machine de développement d'origine."""
         ok, detail = _check_docker_daemon()
-        self.assertFalse(ok)
+        self.assertEqual(ok, _docker_daemon_answers_ping(), detail)
         self.assertTrue(detail)
 
 
@@ -68,21 +105,23 @@ class TestDetectCapabilities(unittest.TestCase):
         self.assertNotIn("fully isolated", detail)
 
     def test_report_never_claims_seccomp_or_docker_on_this_machine(self) -> None:
-        """Honnêteté : ni Docker ni un seccomp EXPLOITABLE par ce code ne
-        sont disponibles ici — le rapport doit le dire, jamais optimiste par
-        défaut. (libseccomp.so existe sur cette machine, mais sans binding
+        """Honnêteté : Docker n'est déclaré joignable que s'il l'est réellement
+        (oracle indépendant), et aucun seccomp EXPLOITABLE par ce code n'existe
+        — le rapport doit le dire, jamais optimiste par défaut. (libseccomp.so existe sur cette machine, mais sans binding
         Python il est inutilisable : « disponible » doit refléter ce qui est
         réellement exploitable, pas la présence d'un fichier sur le disque —
         bug trouvé et corrigé par ce test.)"""
         report = detect_capabilities()
-        self.assertFalse(report.docker_daemon_reachable)
+        self.assertEqual(report.docker_daemon_reachable, _docker_daemon_answers_ping())
         self.assertFalse(report.seccomp_available)
-        self.assertIn("non exploitable", report.facts["seccomp"])
+        # Deux constats négatifs honnêtes selon la machine : bibliothèque
+        # présente sans binding Python, ou rien du tout.
+        self.assertRegex(report.facts["seccomp"], "non exploitable|ni module")
 
     def test_facts_are_populated_for_every_check(self) -> None:
         report = detect_capabilities()
         for key in (
-            "namespaces", "cgroups_v1", "privilege_drop",
+            "namespaces", "cgroups", "cgroups_version", "privilege_drop",
             "network_isolation", "docker_daemon", "seccomp",
         ):
             with self.subTest(key=key):

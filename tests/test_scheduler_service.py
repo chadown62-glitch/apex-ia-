@@ -22,6 +22,7 @@ import unittest.mock
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
+from apex.sandbox.detect import V2_PARENT
 from apex.agents.runtime import AgentRuntime
 from apex.config.schema import Capability, ComputePool, PoolLocation, TrustLevel
 from apex.db.engine import build_session_factory, session_scope
@@ -259,9 +260,9 @@ class TestCancellationReal(_SchedulerTestCase):
     — même discipline empirique que l'étape 7."""
 
     def _cgroup_dir_count(self) -> int:
+        # v1 : un répertoire par contrôleur ; v2 : le parent unifié du Sandbox.
         total = 0
-        for controller in ("cpu", "memory", "pids"):
-            base = f"/sys/fs/cgroup/{controller}"
+        for base in ("/sys/fs/cgroup/cpu", "/sys/fs/cgroup/memory", "/sys/fs/cgroup/pids", V2_PARENT):
             if os.path.isdir(base):
                 total += len([d for d in os.listdir(base) if d.startswith("apex_")])
         return total

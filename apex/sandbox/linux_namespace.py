@@ -2,7 +2,7 @@
 
 Composition de mécanismes réels, chacun vérifié empiriquement (voir
 `apex/sandbox/detect.py`) : namespaces Linux (mount/pid/net/ipc/uts),
-cgroups v1 (cpu/memory/pids), abaissement de privilège réel (`setpriv`,
+cgroups v1 ou v2 selon la machine (cpu/memory/pids), abaissement de privilège réel (`setpriv`,
 pas un remap de namespace cosmétique — voir la note de `detect.py`), racine
 remontée en lecture seule, `/tmp` éphémère isolé, réseau coupé (y compris la
 boucle locale vers l'hôte — donc vers PostgreSQL).
@@ -29,7 +29,7 @@ from typing import Any
 from apex.errors import IsolationUnavailable
 from apex.obs.logging import redact
 from apex.obs.status import Measurement
-from apex.sandbox.detect import detect_capabilities
+from apex.sandbox.detect import detect_capabilities, ensure_v2_parent
 from apex.sandbox.model import (
     CancellationToken,
     ExecutionStatus,
@@ -58,6 +58,11 @@ class LinuxNamespaceSandbox(SandboxProvider):
     def __init__(self, *, capability_report: SandboxCapabilityReport | None = None) -> None:
         # Injectable pour les tests (simuler UNAVAILABLE sans changer la machine).
         self._cached_report = capability_report
+
+    def _cgroup_version(self) -> str:
+        """Disposition constatée par la détection (« v1 » par défaut pour un
+        rapport injecté par un test sans ce fait)."""
+        return str(self.detect().facts.get("cgroups_version", "v1"))
 
     def detect(self) -> SandboxCapabilityReport:
         if self._cached_report is None:
@@ -120,8 +125,9 @@ class LinuxNamespaceSandbox(SandboxProvider):
                     stdout_bytes, stderr_bytes = proc.communicate()
         finally:
             elapsed_s = time.perf_counter() - started
-            memory_peak_bytes, oom = self._read_memory_stats(cgroup_paths.get("memory"))
-            pids_peak, pid_limit_hit = self._read_pids_stats(cgroup_paths.get("pids"))
+            unified = cgroup_paths.get("unified")
+            memory_peak_bytes, oom = self._read_memory_stats(cgroup_paths.get("memory") or unified)
+            pids_peak, pid_limit_hit = self._read_pids_stats(cgroup_paths.get("pids") or unified)
             self._cleanup_cgroups(cgroup_paths)
 
         if creation_error is not None:
@@ -276,6 +282,8 @@ class LinuxNamespaceSandbox(SandboxProvider):
     # -- cgroups ---------------------------------------------------------
 
     def _create_cgroups(self, name: str, spec: SandboxSpec) -> dict[str, str]:
+        if self._cgroup_version() == "v2":
+            return self._create_cgroup_v2(name, spec)
         paths: dict[str, str] = {}
         limits = spec.limits
         writes = {
@@ -301,6 +309,29 @@ class LinuxNamespaceSandbox(SandboxProvider):
             paths[controller] = path
         return paths
 
+    def _create_cgroup_v2(self, name: str, spec: SandboxSpec) -> dict[str, str]:
+        """Hiérarchie unifiée : UN cgroup porte les trois limites. Clés
+        `memory` et `pids` pointent sur le même répertoire, pour que la
+        lecture des mesures et le nettoyage restent communs aux deux
+        dispositions."""
+        limits = spec.limits
+        path = os.path.join(ensure_v2_parent(), name)
+        os.makedirs(path, exist_ok=True)
+        writes = [
+            ("cpu.max", f"{max(1000, int(limits.cpu_cores * 100_000))} 100000"),
+            ("memory.max", str(limits.memory_mb * 1024 * 1024)),
+            # Équivalent v2 de `memory.swappiness = 0` : aucune échappée en swap.
+            ("memory.swap.max", "0"),
+            ("pids.max", str(limits.pids_limit)),
+        ]
+        for filename, value in writes:
+            try:
+                with open(os.path.join(path, filename), "w") as fh:
+                    fh.write(value)
+            except OSError:
+                pass  # best-effort par fichier, comme v1 ; l'absence de limite reste visible
+        return {"unified": path}
+
     def _assign_cgroups(self, pid: int, paths: dict[str, str]) -> None:
         for path in paths.values():
             try:
@@ -312,9 +343,15 @@ class LinuxNamespaceSandbox(SandboxProvider):
     def _read_memory_stats(self, path: str | None) -> tuple[int | None, bool]:
         if path is None:
             return None, False
-        peak = self._read_int(os.path.join(path, "memory.max_usage_in_bytes"))
-        failcnt = self._read_int(os.path.join(path, "memory.failcnt"))
-        return peak, bool(failcnt)
+        if os.path.exists(os.path.join(path, "memory.max_usage_in_bytes")):
+            peak = self._read_int(os.path.join(path, "memory.max_usage_in_bytes"))
+            failcnt = self._read_int(os.path.join(path, "memory.failcnt"))
+            return peak, bool(failcnt)
+        # v2 : `memory.peak` (noyau ≥ 5.19) ; même sens que `failcnt` v1 = la
+        # limite a été atteinte (`max`) ou un processus tué (`oom_kill`).
+        peak = self._read_int(os.path.join(path, "memory.peak"))
+        events = self._read_keyed(os.path.join(path, "memory.events"))
+        return peak, bool(events.get("max", 0) or events.get("oom_kill", 0))
 
     def _read_pids_stats(self, path: str | None) -> tuple[int | None, bool]:
         if path is None:
@@ -331,6 +368,19 @@ class LinuxNamespaceSandbox(SandboxProvider):
         except OSError:
             pass
         return peak, hit
+
+    def _read_keyed(self, path: str) -> dict[str, int]:
+        """Fichier « clé valeur » par ligne (memory.events, pids.events)."""
+        values: dict[str, int] = {}
+        try:
+            with open(path) as fh:
+                for line in fh:
+                    key, _, value = line.strip().partition(" ")
+                    if value.strip().isdigit():
+                        values[key] = int(value.strip())
+        except OSError:
+            pass
+        return values
 
     def _read_int(self, path: str) -> int | None:
         try:

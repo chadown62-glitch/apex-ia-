@@ -8,10 +8,16 @@ C'est la même discipline que `apex.gate.checks` (§3 de son propre docstring :
 
 Cette détection est INDÉPENDANTE de `apex.gate` : le Gate cible un
 déploiement WSL2/Docker et ne teste que cgroups v2 au chemin standard
-(`gate_14_virtualization`) — cette machine est un Linux natif avec cgroups
-v1 fonctionnel mais pas au chemin que le Gate vérifie. Dupliquer une petite
-détection ciblée ici, plutôt que de forcer le Sandbox à dépendre d'un
-rapport Gate potentiellement inadapté à son propre contexte, est délibéré.
+(`gate_14_virtualization`). Dupliquer une petite détection ciblée ici, plutôt
+que de forcer le Sandbox à dépendre d'un rapport Gate potentiellement inadapté
+à son propre contexte, est délibéré.
+
+cgroups : les deux dispositions sont prises en charge, et c'est celle de la
+machine qui est vérifiée (`cgroup_layout`). v1 (un répertoire par contrôleur,
+`/sys/fs/cgroup/{cpu,memory,pids}`) et v2 (hiérarchie unifiée, contrôleurs
+délégués par `cgroup.subtree_control` — Ubuntu 22.04+, WSL2 récents, runners
+GitHub hébergés). Sur v2, les cgroups du Sandbox vivent sous un parent dédié
+(`/sys/fs/cgroup/apex`) dont les contrôleurs cpu/memory/pids sont activés.
 """
 
 from __future__ import annotations
@@ -27,7 +33,44 @@ import uuid
 from apex.sandbox.model import IsolationLevel, SandboxCapabilityReport
 
 _V1_CONTROLLERS = ("cpu", "memory", "pids")
+_V2_CONTROLLERS = ("cpu", "memory", "pids")
+CGROUP_ROOT = "/sys/fs/cgroup"
+#: Parent des cgroups du Sandbox sur une hiérarchie v2 (jamais de processus
+#: dedans : la règle « pas de processus internes » de v2 permet alors d'y
+#: déléguer les contrôleurs aux enfants).
+V2_PARENT = f"{CGROUP_ROOT}/apex"
 _PROBE_TIMEOUT_S = 5.0
+
+
+def cgroup_layout() -> str:
+    """« v1 » si les contrôleurs v1 sont montés (y compris en mode hybride,
+    où ils portent les limites), « v2 » si seule la hiérarchie unifiée
+    existe. Constat sur le système de fichiers, pas une supposition."""
+    if os.path.isdir(f"{CGROUP_ROOT}/memory") or os.path.isdir(f"{CGROUP_ROOT}/cpu"):
+        return "v1"
+    if os.path.isfile(f"{CGROUP_ROOT}/cgroup.controllers"):
+        return "v2"
+    return "v1"
+
+
+def _enable_v2_controllers(path: str) -> None:
+    """Active cpu/memory/pids pour les ENFANTS de `path` ; lève OSError si le
+    noyau refuse (contrôleur absent, cgroup avec processus internes…)."""
+    with open(os.path.join(path, "cgroup.subtree_control")) as fh:
+        enabled = set(fh.read().split())
+    missing = [c for c in _V2_CONTROLLERS if c not in enabled]
+    if missing:
+        with open(os.path.join(path, "cgroup.subtree_control"), "w") as fh:
+            fh.write(" ".join(f"+{c}" for c in missing))
+
+
+def ensure_v2_parent() -> str:
+    """Crée (si besoin) le parent v2 du Sandbox et y délègue cpu/memory/pids.
+    Idempotent. Lève OSError si la hiérarchie ne le permet pas."""
+    _enable_v2_controllers(CGROUP_ROOT)
+    os.makedirs(V2_PARENT, exist_ok=True)
+    _enable_v2_controllers(V2_PARENT)
+    return V2_PARENT
 
 
 def _run(argv: list[str], *, timeout_s: float = _PROBE_TIMEOUT_S) -> subprocess.CompletedProcess:
@@ -85,6 +128,47 @@ def _check_cgroups_v1_writable() -> tuple[bool, str, dict[str, bool]]:
         return True, "cpu/memory/pids (v1) créés, écrits et supprimés avec succès", per_controller
     missing = [c for c, ok in per_controller.items() if not ok]
     return False, f"contrôleurs cgroup v1 non écriviables : {', '.join(missing)}", per_controller
+
+
+def _check_cgroups_v2_writable() -> tuple[bool, str, dict[str, bool]]:
+    """Même discipline que v1 : un cgroup réellement créé sous le parent du
+    Sandbox, une limite réellement écrite par contrôleur, puis supprimé."""
+    per_controller = {c: False for c in _V2_CONTROLLERS}
+    try:
+        parent = ensure_v2_parent()
+    except OSError as exc:
+        return False, f"cgroups v2 : contrôleurs non délégables ({exc})", per_controller
+    path = f"{parent}/apex_detect_{uuid.uuid4().hex[:8]}"
+    probes = {"cpu": ("cpu.max", "max 100000"), "memory": ("memory.max", str(64 * 1024 * 1024)),
+              "pids": ("pids.max", "32")}
+    try:
+        os.makedirs(path, exist_ok=False)
+        for controller, (filename, value) in probes.items():
+            try:
+                with open(os.path.join(path, filename), "w") as fh:
+                    fh.write(value)
+                per_controller[controller] = True
+            except OSError:
+                per_controller[controller] = False
+    except OSError as exc:
+        return False, f"cgroups v2 : création impossible sous {parent} ({exc})", per_controller
+    finally:
+        try:
+            os.rmdir(path)
+        except OSError:
+            pass
+    if all(per_controller.values()):
+        return True, "cpu/memory/pids (v2) créés, écrits et supprimés avec succès", per_controller
+    missing = [c for c, ok in per_controller.items() if not ok]
+    return False, f"contrôleurs cgroup v2 non écriviables : {', '.join(missing)}", per_controller
+
+
+def _check_cgroups_writable() -> tuple[bool, str, dict[str, bool], str]:
+    """Vérifie la disposition RÉELLE de la machine (`cgroup_layout`)."""
+    layout = cgroup_layout()
+    if layout == "v2":
+        return (*_check_cgroups_v2_writable(), layout)
+    return (*_check_cgroups_v1_writable(), layout)
 
 
 def _check_privilege_drop() -> tuple[bool, str]:
@@ -158,7 +242,7 @@ def detect_capabilities() -> SandboxCapabilityReport:
     résultat pour la durée d'un processus s'il l'appelle souvent — ce module
     ne fait aucune supposition sur la fréquence d'appel."""
     ns_ok, ns_detail = _check_namespaces()
-    cg_ok, cg_detail, cg_facts = _check_cgroups_v1_writable()
+    cg_ok, cg_detail, cg_facts, cg_layout = _check_cgroups_writable()
     priv_ok, priv_detail = _check_privilege_drop()
     net_ok, net_detail = _check_network_isolation()
     docker_ok, docker_detail = _check_docker_daemon()
@@ -166,8 +250,9 @@ def detect_capabilities() -> SandboxCapabilityReport:
 
     facts = {
         "namespaces": ns_detail,
-        "cgroups_v1": cg_detail,
-        "cgroups_v1_per_controller": cg_facts,
+        "cgroups": cg_detail,
+        "cgroups_version": cg_layout,
+        "cgroups_per_controller": cg_facts,
         "privilege_drop": priv_detail,
         "network_isolation": net_detail,
         "docker_daemon": docker_detail,
@@ -177,7 +262,7 @@ def detect_capabilities() -> SandboxCapabilityReport:
     if ns_ok and cg_ok and priv_ok and net_ok:
         level = IsolationLevel.NAMESPACED
         detail = (
-            "NAMESPACED — namespaces Linux + cgroups v1 + abaissement de privilège réel + "
+            f"NAMESPACED — namespaces Linux + cgroups {cg_layout} + abaissement de privilège réel + "
             "réseau coupé, tous vérifiés empiriquement. PAS container-grade : aucun jail de "
             "filesystem (pivot_root) ni seccomp-bpf."
         )
