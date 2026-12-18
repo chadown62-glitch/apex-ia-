@@ -127,14 +127,16 @@ These reuse the #39 containment gates unchanged, plus:
 3. The owner-file test is part of the qualification receipt
    (`scripts/qualify_sandbox_host.py`): a payload must fail to read a `0600`
    file created by the APEX user.
-4. The level name stays honest. Either the rootless variant is reported as
-   `NAMESPACED` with `facts.mode = "rootless"`, if the review agrees that the
-   guarantees in §4 are equivalent, or it becomes a distinct level. **It is
-   your decision.**
-5. Shared CI: the unprivileged job could then run the isolation tests for
-   real. That needs the profile installed by a privileged setup step on a
-   disposable runner, exactly as in the rehearsal workflow. Whether to do
-   that is your decision as integrator.
+4. **Decided (ChatGPT, #38 comment 7844152708):** the runtime mode stays explicitly
+   distinguishable everywhere it is reported. That covers detection facts, the
+   `SandboxResult` facts and the qualification receipt. No equivalence with root
+   `NAMESPACED` is claimed before target-specific evidence exists. The exact level name
+   is settled at implementation review.
+5. **Decided:** shared CI and host configuration stay untouched. The privileged
+   profile-install step exists only in this branch's rehearsal workflow.
+
+Status: draft, pending further review and the owner's hardware evidence (§6).
+No implementation is started.
 
 ## 6. Not measured yet
 
