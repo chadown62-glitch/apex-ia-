@@ -18,5 +18,6 @@ class ReadinessRunnerTests(unittest.TestCase):
         for name in ("tests.test_model_acceptance", "tests.test_lmstudio_provider",
                      "tests.test_memory_recall_eval", "tests.test_goal_quality",
                      "tests.test_qualification_receipt", "tests.test_adapter_preflight",
-                     "tests.test_adapter_integrity", "tests.test_adapter_integrity_cli"):
+                     "tests.test_adapter_integrity", "tests.test_adapter_integrity_cli",
+                     "tests.test_adapter_compatibility"):
             self.assertIn(name, READINESS_MODULES)
