@@ -1,0 +1,54 @@
+"""Opt-in local smoke test of Ollama or LM Studio, not a training run."""
+from __future__ import annotations
+
+import argparse
+import json
+from dataclasses import replace
+from time import perf_counter
+
+from apex.model_acceptance import evaluate_model
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", required=True, help="exact installed model identifier")
+    parser.add_argument("--backend", choices=("ollama", "lmstudio"), default="ollama")
+    parser.add_argument("--port", type=int, default=1234, help="LM Studio loopback port")
+    parser.add_argument("--context", type=int, default=2048)
+    parser.add_argument("--timeout", type=int, default=120)
+    args = parser.parse_args()
+    if not 512 <= args.context <= 131072 or not 1 <= args.timeout <= 300 or not 1 <= args.port <= 65535:
+        parser.error("context or timeout outside test bounds")
+    from apex.config.schema import ModelEndpoint
+    from apex.inference_metrics import summarize_inference
+    from apex.models.model import GenerationRequest, GenerationResult
+    from apex.models.provider import get_default_provider
+
+    url = f"http://127.0.0.1:{args.port}/v1" if args.backend == "lmstudio" else "http://127.0.0.1:11434"
+    endpoint = ModelEndpoint(pool_id="local", runtime=args.backend, url=url,
+                             served_model=args.model, max_context=args.context)
+    provider = get_default_provider(endpoint)
+
+    observations: list[GenerationResult] = []
+
+    def generate(prompt: str) -> tuple[str, str]:
+        started = perf_counter()
+        result = provider.generate(GenerationRequest(
+            endpoint=endpoint, prompt=prompt, max_tokens=256, temperature=0.0, timeout_s=args.timeout,
+        ))
+        observations.append(replace(result, elapsed_s=perf_counter() - started))
+        if result.finish_reason != "stop":
+            raise ValueError("provider did not report a complete stopped response")
+        return result.model_used, result.text
+
+    report = evaluate_model(args.model, generate)
+    report["backend"] = args.backend
+    report["settings"] = {"context": args.context, "timeout": args.timeout,
+                          "max_tokens": 256, "temperature": 0.0}
+    report["measurements"] = summarize_inference(tuple(observations))
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["success"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

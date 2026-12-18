@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from apex.config.schema import ComputePool
 from apex.db.models import (
@@ -370,6 +370,35 @@ class MemoryRepository:
         if visibility is not None:
             stmt = stmt.where(MemoryRecordRow.visibility == visibility)
         stmt = stmt.order_by(MemoryRecordRow.created_at.desc()).limit(limit)
+        return list(self._session.scalars(stmt))
+
+    def list_shared_context_roots(self, *, domain: str, limit: int) -> list[MemoryRecordRow]:
+        """One statement: only shared semantic roots with no successor or relation.
+
+        Existence checks include non-shared descendants/relations so that an old
+        shared record cannot reappear when a newer record is not public. Private
+        record content and relation provenance are never selected by this query.
+        Full shared revision/relationship traversal is intentionally deferred.
+        """
+        child = aliased(MemoryRecordRow)
+        successor = select(child.id).where(child.supersedes_id == MemoryRecordRow.id).exists()
+        related = select(MemoryRelationRow.id).where(
+            (MemoryRelationRow.source_id == MemoryRecordRow.id)
+            | (MemoryRelationRow.target_id == MemoryRecordRow.id)
+        ).exists()
+        stmt = (
+            select(MemoryRecordRow)
+            .where(
+                MemoryRecordRow.domain == domain,
+                MemoryRecordRow.visibility == "shared",
+                MemoryRecordRow.kind == "semantic",
+                MemoryRecordRow.supersedes_id.is_(None),
+                ~successor,
+                ~related,
+            )
+            .order_by(MemoryRecordRow.id)
+            .limit(limit)
+        )
         return list(self._session.scalars(stmt))
 
     def find_successor(self, record_id: str) -> MemoryRecordRow | None:

@@ -1,0 +1,75 @@
+name: APEX readiness regression
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: readiness-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  readiness:
+    name: Readiness (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime and SQLite test dependencies
+        run: python -m pip install "pyyaml>=6.0" "sqlalchemy>=2.0"
+      - name: Compile Python code
+        run: python -m compileall -q apex scripts tests
+      - name: Run readiness regression subset
+        run: python -m scripts.run_readiness_tests
+
+  full-discovery:
+    name: Full repository discovery (Linux, no external services)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime and optional test dependencies
+        run: python -m pip install ".[db,api,dev]"
+      - name: Run official package-layout test discovery
+        run: python -m unittest discover -s tests -t . -v
+
+  base-discovery:
+    name: PR base discovery (Linux, no external services)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout exact PR base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install runtime and optional test dependencies
+        run: python -m pip install ".[db,api,dev]"
+      - name: Run official package-layout test discovery on base
+        run: python -m unittest discover -s tests -t . -v

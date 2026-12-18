@@ -98,7 +98,11 @@ ABSTRACTIONS: tuple[Abstraction, ...] = (
               "`apex.sandbox.linux_namespace` lève `NotImplementedYet` pour "
               "tout `network` autre que `\"none\"` — mode `\"proxy\"` "
               "encore PLANNED, un changement de surface de sécurité réel, "
-              "délibérément hors périmètre de cette passe.",
+              "délibérément hors périmètre de cette passe. "
+              "E098 : LMStudioProvider ajoute la génération de texte en HTTP "
+              "loopback pour runtime=lmstudio ; testé contre un double HTTP, "
+              "pas contre un vrai modèle LM Studio. Pas de streaming, ni "
+              "outils, ni changement de gouvernance. STUB conservé.",
     ),
     Abstraction(
         "EmbeddingProvider", "vectorisation pour la mémoire", 4, 8,

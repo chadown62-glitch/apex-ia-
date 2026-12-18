@@ -61,6 +61,14 @@ class MemoryRepository:
             rows = _DbMemoryRepository(session).list_records(visibility=visibility, limit=limit)
             return [MemoryRecord.from_row(row) for row in rows]
 
+    def list_shared_context_roots(self, *, domain: str, limit: int) -> tuple[MemoryRecord, ...]:
+        from apex.db.engine import session_scope
+        from apex.db.repositories import MemoryRepository as _DbMemoryRepository
+
+        with session_scope(self._session_factory) as session:
+            rows = _DbMemoryRepository(session).list_shared_context_roots(domain=domain, limit=limit)
+            return tuple(MemoryRecord.from_row(row) for row in rows)
+
     def has_successor(self, record_id: str) -> bool:
         from apex.db.engine import session_scope
         from apex.db.repositories import MemoryRepository as _DbMemoryRepository
