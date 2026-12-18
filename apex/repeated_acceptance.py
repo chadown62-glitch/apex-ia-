@@ -28,6 +28,48 @@ def _digest(report):
                                      allow_nan=False).encode()).hexdigest()
 
 
+_RETENTION_KEYS = (
+    "baseline_pass", "baseline_fail", "baseline_unknown",
+    "retained_pass", "lost_pass", "unknown_after_pass",
+    "new_pass", "stable_fail", "unknown_after_fail", "unknown_any",
+)
+
+
+def _observed_status(report, case_id):
+    # The caller has already validated each report and its fixed case order.
+    value = next((row["status"] for row in report["cases"] if row["id"] == case_id), None)
+    return value if value in ("PASS", "FAIL") else "UNKNOWN"
+
+
+def _count_retention(counters, reference, candidate):
+    counters["baseline_" + reference.lower()] += 1
+    if "UNKNOWN" in (reference, candidate):
+        counters["unknown_any"] += 1
+    if reference == "PASS":
+        counters[{"PASS": "retained_pass", "FAIL": "lost_pass",
+                  "UNKNOWN": "unknown_after_pass"}[candidate]] += 1
+    elif reference == "FAIL":
+        counters[{"PASS": "new_pass", "FAIL": "stable_fail",
+                  "UNKNOWN": "unknown_after_fail"}[candidate]] += 1
+
+
+def _retention_result(per_case):
+    counts = {key: sum(row[key] for row in per_case.values()) for key in _RETENTION_KEYS}
+    known = counts["baseline_pass"]
+    # A missing candidate observation must not disappear from the denominator.
+    fraction = (counts["retained_pass"] / known
+                if known and not counts["unknown_after_pass"] else None)
+    state = ("OBSERVED_LOSS" if counts["lost_pass"] else
+             "UNKNOWN" if not known or counts["unknown_any"] else "NO_OBSERVED_LOSS")
+    return {
+        "scope": "declared fixed-case observations, not catastrophic-forgetting qualification",
+        "counts": counts, "cases": per_case,
+        "retention_fraction_of_known_baseline_passes": fraction,
+        "status": state,
+        "catastrophic_forgetting_verified": False,
+    }
+
+
 def compare_repetitions(data: dict) -> dict:
     if (not isinstance(data, dict) or set(data) != {"schema", "pairs"}
             or data["schema"] != SCHEMA):
@@ -41,6 +83,7 @@ def compare_repetitions(data: dict) -> dict:
     scope = None
     statuses = ("unknown", "regressed", "improved", "equal")
     cases = {case.id: dict.fromkeys(statuses, 0) for case in CASES}
+    retention = {case.id: dict.fromkeys(_RETENTION_KEYS, 0) for case in CASES}
     summaries = []
     for pair in pairs:
         if not isinstance(pair, dict) or set(pair) != {"id", "reference", "candidate"}:
@@ -67,7 +110,10 @@ def compare_repetitions(data: dict) -> dict:
         seen_reference.add(ref_sha)
         seen_candidate.add(candidate_sha)
         for row in comparison["cases"]:
-            cases[row["case"]][row["status"]] += 1
+            case_id = row["case"]
+            cases[case_id][row["status"]] += 1
+            _count_retention(retention[case_id], _observed_status(reference, case_id),
+                             _observed_status(candidate, case_id))
         summaries.append({
             "id": run_id, "reference_observation_sha256": ref_sha,
             "candidate_observation_sha256": candidate_sha,
@@ -83,6 +129,7 @@ def compare_repetitions(data: dict) -> dict:
         "backend": scope[2], "settings": dict(scope[4]),
         "declared_pairs": len(pairs), "case_observations": len(pairs) * len(CASES),
         "counts": totals, "cases": cases, "pairs": summaries,
+        "retention": _retention_result(retention),
         "all_pairs_no_observed_regression": totals["unknown"] == totals["regressed"] == 0,
         "candidate_all_cases_pass_every_pair": all(
             summary["candidate_all_cases_pass"] for summary in summaries),

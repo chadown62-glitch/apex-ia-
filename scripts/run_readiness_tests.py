@@ -11,6 +11,7 @@ import unittest
 READINESS_MODULES = (
     "tests.test_acceptance_comparison",
     "tests.test_repeated_acceptance",
+    "tests.test_retention_audit",
     "tests.test_repeated_acceptance_cli",
     "tests.test_adapter_manifest",
     "tests.test_adapter_integrity",
