@@ -1,0 +1,48 @@
+name: APEX native tokenizer qualification
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/tokenizer-native.yml'
+      - 'pyproject.toml'
+      - 'apex/tokenizer_profile.py'
+      - 'apex/corpus_*.py'
+      - 'apex/adapter_manifest.py'
+      - 'scripts/profile_tokenizer.py'
+      - 'scripts/adapter_preflight.py'
+      - 'scripts/run_tokenizer_native_tests.py'
+      - 'tests/test_tokenizer*.py'
+      - 'tests/test_corpus_profile.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tokenizer-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Native tokenizer (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned optional tokenizer dependency
+        run: python -m pip install --only-binary=tokenizers ".[tokenizer]"
+      - name: Test native qualification gate
+        run: python -m unittest -v tests.test_tokenizer_native_runner
+      - name: Run native tokenizer acceptance without skips
+        run: python -m scripts.run_tokenizer_native_tests

@@ -159,3 +159,45 @@ class OptionalNativeTokenizerTests(unittest.TestCase):
             result = profile_tokenizer(plan, split, tokenizer_path=path, tokenizer_sha256=sha)
         self.assertEqual(result["partitions"]["train"]["min_segment_sum_tokens"], 2)
         self.assertEqual(result["examples_total"], 4)
+
+    def test_native_disables_saved_padding_truncation_and_special_tokens(self):
+        from tokenizers import Tokenizer, models, pre_tokenizers, processors
+        tokenizer = Tokenizer(models.WordLevel(
+            {"[UNK]": 0, "alpha": 1, "shared": 2, "[END]": 3, "[PAD]": 4}, unk_token="[UNK]"))
+        tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+        tokenizer.post_processor = processors.TemplateProcessing(
+            single="$A [END]", special_tokens=[("[END]", 3)])
+        tokenizer.enable_truncation(max_length=2)
+        tokenizer.enable_padding(length=8, pad_id=4, pad_token="[PAD]")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tokenizer.json"
+            tokenizer.save(str(path))
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            plan, split = fixture()
+            split = replace(split, train=(replace(split.train[0], prompt="alpha alpha alpha"), split.train[1]))
+            plan = replace(plan, train_sha=split.summary()["partitions"]["train"]["sha256"])
+            result = profile_tokenizer(plan, split, tokenizer_path=path, tokenizer_sha256=sha)
+        self.assertEqual(result["partitions"]["train"]["max_segment_sum_tokens"], 4)
+        self.assertEqual(result["partitions"]["train"]["segment_sum_tokens_total"], 7)
+
+    def test_native_cli_success(self):
+        from tokenizers import Tokenizer, models, pre_tokenizers
+        tokenizer = Tokenizer(models.WordLevel({"[UNK]": 0, "alpha": 1, "shared": 2}, unk_token="[UNK]"))
+        tokenizer.pre_tokenizer = pre_tokenizers.Whitespace()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "tokenizer.json"
+            tokenizer.save(str(path))
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            plan, split = fixture()
+            p, c = root / "plan.json", root / "corpus.json"
+            p.write_text(json.dumps(asdict(plan)), encoding="utf-8")
+            c.write_text(json.dumps(asdict(split)), encoding="utf-8")
+            result = subprocess.run([sys.executable, "-m", "scripts.profile_tokenizer", str(p),
+                                     str(c), str(path), "--tokenizer-sha256", sha],
+                                    capture_output=True, encoding="utf-8", timeout=10)
+        self.assertEqual(result.returncode, 0)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["examples_total"], 4)
+        self.assertEqual(data["tokenizer_sha256"], sha)
+        self.assertFalse(data["training_authorized"])
