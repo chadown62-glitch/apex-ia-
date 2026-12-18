@@ -93,3 +93,11 @@ Ces tests utilisent exclusivement des observations synthétiques, sans LLM, sans
 juges réels et sans exécution de tâches externes. La suite intégrale APEX et
 les validations d'intégration restent à exécuter. Ne pas fusionner sur la seule
 base de ces tests.
+
+## Programme architectural permanent (E095-R2)
+
+Le registre de direction [GOAL_ENGINE_PROGRAM.md](GOAL_ENGINE_PROGRAM.md)
+établit le moteur d'objectifs comme pilier transversal P0. Le module
+`apex/goal_evidence.py` apporte une validation de liaison des preuves et de
+la référence initiale, sans authentification ni exécution. Le total local
+est désormais de 37 tests réussis, avec 14 tests nouveaux de ce module.
