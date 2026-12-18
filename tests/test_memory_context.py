@@ -1,9 +1,10 @@
+import random
 import unittest
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from apex.memory.model import MemoryKind, MemoryRecord, MemoryRelation, RelationType, VerificationStatus
-from apex.memory_context import select_context
+from apex.memory_context import _propagate_contradictions, select_context
 
 
 NOW = datetime(2026, 12, 18, tzinfo=timezone.utc)
@@ -78,6 +79,50 @@ class TestMemoryContext(unittest.TestCase):
         rel = MemoryRelation.new(source_id=a.id, target_id=b.id, relation=RelationType.CONTRADICTS,
                                  provenance="fixture", created_by="core")
         self.assertEqual(select([a, b, new], [rel]).status, "ABSTAIN")
+
+    def test_overlapping_conflicts_leave_only_unrelated_record(self):
+        rows = [record()]
+        for _ in range(25):
+            rows.append(record(supersedes_id=rows[-1].id))
+        unrelated = record()
+        relations = [
+            MemoryRelation.new(source_id=rows[i].id, target_id=rows[i + 1].id,
+                               relation=RelationType.CONTRADICTS,
+                               provenance="fixture", created_by="core")
+            for i in range(0, 24, 2)
+        ]
+        for order, edges in ((rows, relations), (rows[::-1], relations[::-1])):
+            result = select(order + [unrelated], edges)
+            self.assertEqual([item.record_id for item in result.items], [unrelated.id])
+
+    def test_linear_conflict_propagation_at_snapshot_limit(self):
+        class CountedSuccessors(dict):
+            reads = 0
+
+            def get(self, key, default=None):
+                self.reads += 1
+                return super().get(key, default)
+
+        size = 10000
+        successors = CountedSuccessors((str(i), str(i + 1)) for i in range(size - 1))
+        conflicts = {str(i) for i in range(0, size, 2)}
+        _propagate_contradictions(conflicts, successors)
+        self.assertEqual(conflicts, {str(i) for i in range(size)})
+        self.assertLessEqual(successors.reads, size)
+
+    def test_conflict_propagation_matches_previous_algorithm(self):
+        rng = random.Random(119)
+        for _ in range(100):
+            # A disjoint union of acyclic revision chains.
+            successors = {str(i): str(i + 1) for i in range(99) if rng.random() < .8}
+            actual = {str(i) for i in range(100) if rng.random() < .25}
+            expected = actual.copy()
+            for node in tuple(expected):
+                while node in successors:
+                    node = successors[node]
+                    expected.add(node)
+            _propagate_contradictions(actual, successors)
+            self.assertEqual(actual, expected)
 
     def test_budget_includes_provenance(self):
         r = record()

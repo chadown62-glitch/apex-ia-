@@ -37,6 +37,20 @@ def _aware(when: datetime) -> bool:
     return isinstance(when, datetime) and when.utcoffset() is not None
 
 
+def _propagate_contradictions(contradicted: set[str], successors: dict[str, str]) -> None:
+    """Extend conflicts through an already validated revision graph in linear time."""
+    propagated: set[str] = set()
+    for start in tuple(contradicted):
+        node = start
+        while node not in propagated:
+            propagated.add(node)
+            contradicted.add(node)
+            successor = successors.get(node)
+            if successor is None:
+                break
+            node = successor
+
+
 def select_context(
     records: tuple[MemoryRecord, ...],
     relations: tuple[MemoryRelation, ...],
@@ -111,10 +125,7 @@ def select_context(
         if relation.relation == RelationType.CONTRADICTS:
             contradicted.update((relation.source_id, relation.target_id))
     # A revision alone does not demonstrate resolution of a recorded conflict.
-    for record_id in tuple(contradicted):
-        while record_id in successors:
-            record_id = successors[record_id]
-            contradicted.add(record_id)
+    _propagate_contradictions(contradicted, successors)
 
     query_terms = _tokens(query)
     candidates: list[tuple[int, str, ContextItem]] = []

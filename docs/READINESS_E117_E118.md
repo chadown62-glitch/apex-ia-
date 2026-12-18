@@ -29,8 +29,7 @@ request endpoint mismatch and malformed inventory. Two subprocess tests
 cover exact but truncated/incomplete replies; a schema validation subcase
 rejects v1 reports. The focused local suite ran 489 tests: 483 passed, six
 skipped, zero failures or errors. Five skips are the SQLite tests lacking
-local SQLAlchemy, one is real Ollama. Python compilation passed. Hosted
-E117–E118 CI and real Qwen/GPT-OSS inference are not yet verified.
+local SQLAlchemy, one is real Ollama. Python compilation passed. Hosted [E117–E118 CI](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50268040018) at c8f28aef95bbfaaa850ccaf3b7f6945de6e6c681 passed focused tests on both operating systems: 489 executed, 488 passed, one real Ollama skipped per OS. Full discovery executed 1,260 candidate tests vs 1,025 on the PR base, with exactly the same 65 failure/error identities on both (31 failures, 34 errors, 78 skipped). No new failing identity was observed. Full discovery remains red; real Qwen/GPT-OSS inference remains unverified.
 
 See [engineering status](ENGINEERING_STATUS.md) and
 [local model qualification](LOCAL_MODEL_QUALIFICATION.md).
