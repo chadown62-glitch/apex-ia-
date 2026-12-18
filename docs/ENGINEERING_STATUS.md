@@ -35,7 +35,7 @@ page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
 
-**E137 selected local evidence:** 377 executed, 374 passed, three optional native cases skipped locally. 17 new local embedding recipe tests with transport doubles. Real BGE-M3 and target PC run pending. Hosted CI pending.
+**E137 selected local evidence:** original head 377 executed, 374 passed, three optional native cases skipped locally. 17 new local embedding recipe tests with transport doubles. Hosted original head b507ed7: 737 passed / four skipped per OS; full 1,518 vs 1,501 base, identical 65 failure/error identities (run 50317782910). Claude's PR #59 follow-up clarifies WSL/Windows loopback and adds a static redacted CLI hint, with 76 focused tests passed locally (one additional test). Follow-up CI, real BGE-M3 and target PC run pending.
 
 **E136 hosted evidence:** Ubuntu and Windows focused readiness each executed 724, passed 720, skipped four. Full Linux 1,501 candidate vs 1,486 exact base; identical 65 failure/error identities. [Run 50317209038](https://github.com/chadown62-glitch/apex-ia-/actions/runs/50317209038), code commit b79ef07.
 

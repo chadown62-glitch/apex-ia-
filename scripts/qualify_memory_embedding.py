@@ -19,7 +19,12 @@ def main() -> int:
                                          local_runtime_confirmed=args.confirm_local_runtime,
                                          timeout=args.timeout)
     except (ValueError, TypeError, RecursionError, OverflowError):
-        print(json.dumps({"error": "local embedding recipe unavailable, invalid or revision mismatch"}))
+        print(json.dumps({
+            "error": "local embedding recipe unavailable, invalid or revision mismatch",
+            "hint": "Check explicit confirmation, exact digest and local Ollama at "
+                    "127.0.0.1:11434 from the same environment as this command "
+                    "(Windows or WSL). See docs/READINESS_E137.md.",
+        }))
         return 2
     print(json.dumps(report, indent=2))
     return 0  # Descriptive fixture evaluation, not automatic promotion.

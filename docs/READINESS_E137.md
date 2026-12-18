@@ -29,12 +29,32 @@ diagnostics or local model inventory are exported.
 
 ## Usage (from repository root, actual target PC)
 
+Choose the environment before running either command:
+
+| Ollama runs in | Recipe runs in | Expected loopback topology |
+|---|---|---|
+| Windows | Windows PowerShell | Same Windows host |
+| WSL2 | Same WSL2 distribution | Same Linux environment |
+| Windows | WSL2 | Requires supported, configured mirrored networking and a reachable local listener; default WSL2 NAT is not sufficient |
+
+Prefer running both on the same side. Do not expose Ollama to the LAN,
+change firewall settings, or substitute a host IP. The recipe intentionally
+does not support a host override. Windows-to-WSL localhost forwarding is
+not the reverse path. See Microsoft's [WSL networking documentation](https://learn.microsoft.com/en-us/windows/wsl/networking)
+for the optional mirrored mode; it is not configured by APEX.
+
 Ensure the model is already installed locally and the local Ollama service
 is running. Review the exact model and full digest. For example, in
 PowerShell, the following read-only query displays only the selected model:
 
 ```powershell
 (Invoke-RestMethod http://127.0.0.1:11434/api/tags).models | Where-Object { $_.model -eq 'bge-m3:latest' } | Select-Object model,digest
+```
+
+Or in bash, from the same WSL distribution as Ollama:
+
+```bash
+curl -q --noproxy '*' --fail --silent --show-error http://127.0.0.1:11434/api/tags | python3 -c 'import json,sys; print([(m["model"], m["digest"]) for m in json.load(sys.stdin)["models"] if m["model"]=="bge-m3:latest"])'
 ```
 
 With a confirmed local runtime, run the synthetic benchmark:
@@ -49,6 +69,8 @@ similarity threshold .5 and hybrid weight .6. These are preliminary settings,
 not tuned thresholds or independently held-out quality evidence. Exit 0 means
 a complete descriptive fixture report was produced, not that retrieval passed
 or that release is approved. Exit 2 means invalid/unavailable inputs.
+The CLI emits a static loopback troubleshooting hint without exposing
+exception details; it does not claim that a connection failure was the cause.
 No download, installation, external host selection, training or persistent
 memory write is implemented. An installed model may be loaded by its runtime.
 
@@ -60,5 +82,10 @@ memory write is implemented. An installed model may be loaded by its runtime.
 - E136 hosted readiness: 724 executed per OS, 720 passed, four skipped. Full
   1,501 candidate vs 1,486 exact base, identical 65 failure/error identities.
   Run 50317209038.
-- E137 hosted CI pending. No actual BGE-M3, Qwen/GPT-OSS, target GPU, or
-  target PC run occurred here.
+- Original E137 head b507ed7: hosted readiness 741 executed per OS, 737
+  passed, four skipped. Full discovery 1,518 candidate vs 1,501 exact base,
+  identical 65 failure/error identities. Run 50317782910.
+- Claude peer review (PR #59) addressed: Windows/WSL topology, bash digest
+  query and redacted CLI hint. Follow-up focused local tests: 76 passed.
+  Follow-up hosted CI pending. No actual BGE-M3, Qwen/GPT-OSS, target GPU,
+  mirrored networking or target PC run occurred here.

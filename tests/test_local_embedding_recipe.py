@@ -141,6 +141,17 @@ class LocalEmbeddingCLITests(unittest.TestCase):
             self.assertEqual(main(), 2)
         self.assertIn("error", json.loads(out.getvalue()))
 
+    def test_cli_failure_has_local_topology_hint_without_private_details(self):
+        with patch.object(sys, "argv", ["qualify_memory_embedding", "--revision", REVISION,
+                                         "--confirm-local-runtime"]), \
+                patch("scripts.qualify_memory_embedding.qualify_local_embedding",
+                      side_effect=ValueError("private diagnostic")), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(main(), 2)
+        report = json.loads(out.getvalue())
+        self.assertIn("127.0.0.1:11434", report["hint"])
+        self.assertIn("Windows or WSL", report["hint"])
+        self.assertNotIn("private diagnostic", out.getvalue())
+
     def test_cli_report_success_descriptive(self):
         with patch.object(sys, "argv", ["qualify_memory_embedding", "--revision", REVISION,
                                          "--confirm-local-runtime"]), \
