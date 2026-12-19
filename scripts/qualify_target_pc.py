@@ -17,12 +17,13 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=1234, help="LM Studio loopback port")
     parser.add_argument("--context", type=int, default=2048, help="declared context limit")
     parser.add_argument("--timeout", type=int, default=120, help="per-call timeout, seconds")
+    parser.add_argument("--max-tokens", type=int, default=256, help="per-call completion budget, at most context and 8192")
     parser.add_argument("--gpu-index", type=int, help="optional selected NVIDIA index for read-only snapshots")
     args = parser.parse_args()
     try:
         report = qualify_target(Scope(args.build, args.environment, args.model),
                                 backend=args.backend, port=args.port, context=args.context,
-                                timeout=args.timeout, gpu_index=args.gpu_index)
+                                timeout=args.timeout, gpu_index=args.gpu_index, max_tokens=args.max_tokens)
     except (ValueError, TypeError, RecursionError, OverflowError):
         print(json.dumps({"error": "invalid target qualification inputs"}))
         return 2

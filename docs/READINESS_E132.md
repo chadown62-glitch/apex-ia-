@@ -21,13 +21,22 @@ python -m scripts.qualify_technical_model --backend lmstudio --model EXACT_MODEL
 
 Only loopback providers are selected. The model identifier must match the one
 returned by the provider. The CLI uses fixed public prompts, temperature 0,
-256 maximum output tokens and a bounded per-call timeout (1–300 seconds).
+256 maximum output tokens by default and a bounded per-call timeout (1–300
+seconds). E142 adds a recorded `--max-tokens` option, from 1 through the
+lesser of the declared context and 8192; for example `--context 4096
+--max-tokens 1024`. Keep settings identical for paired comparisons.
 Context may be declared from 512 to 131072. The evaluator checks exact JSON
 values and types, recursively rejects duplicate keys, and rejects prose,
 nonfinite values and oversized responses. Ordinary wrong answers are recorded
-and subsequent cases run; incomplete completion, provider errors or model
-identity mismatch stop the run and remaining cases are marked NOT_RUN. The
-suite fingerprint identifies the fixed prompts, expected values and protocol.
+and subsequent cases run. E142 records a provider length limit as TOKEN_LIMIT
+without awarding a pass, and continues subsequent fixed technical cases.
+Other incomplete completions, provider errors or model identity mismatch
+stop the run and remaining cases are marked NOT_RUN (not measured).
+FAIL_FORMAT is a diagnostic-only strict failure: a single JSON fence or
+one leading think wrapper contains the exact expected JSON. No response
+body or reasoning text is exported. A malformed or wrong value stays FAIL.
+The v2 receipt identifies changed status semantics; the case fingerprint
+continues to identify the identical fixed prompts and expected values.
 
 The report contains domain counts, case status and elapsed time plus existing
 provider timing/token measurements. It does not expose model responses, raw

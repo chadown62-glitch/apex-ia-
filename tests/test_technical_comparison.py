@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from apex.technical_acceptance import CASES, evaluate_technical_model
+from apex.technical_acceptance import CASES, TechnicalCompletion, evaluate_technical_model
 from apex.technical_comparison import compare_technical_reports
 
 
@@ -112,6 +112,48 @@ class TechnicalComparisonTests(unittest.TestCase):
         original = copy.deepcopy((a, b))
         compare_technical_reports(a, b)
         self.assertEqual((a, b), original)
+
+    def test_token_limit_incomparable_but_other_cases_measured(self):
+        a = report()
+        b = evaluate_technical_model("fixture", lambda prompt:
+            TechnicalCompletion("fixture", next(c.expected_json for c in CASES if c.prompt == prompt),
+                                "length" if prompt == CASES[0].prompt else "stop"))
+        b.update(backend=a["backend"], settings=a["settings"])
+        result = compare_technical_reports(a, b)
+        self.assertEqual(result["counts"]["incomparable"], 1)
+        self.assertEqual(result["counts"]["unchanged_pass"], 15)
+        self.assertIsNone(result["net_pass_delta"])
+
+    def test_format_failure_remains_strict_failure(self):
+        a = report(failures=(0,))
+        b = evaluate_technical_model("fixture", lambda prompt:
+            ("fixture", "```json\n391\n```" if prompt == CASES[0].prompt
+             else next(c.expected_json for c in CASES if c.prompt == prompt)))
+        b.update(backend=a["backend"], settings=a["settings"])
+        self.assertEqual(compare_technical_reports(a, b)["counts"]["unchanged_fail"], 1)
+        self.assertEqual(compare_technical_reports(report(), b)["counts"]["regression"], 1)
+
+    def test_matching_variable_budget_required(self):
+        a, b = report(), report()
+        a["settings"]["max_tokens"] = b["settings"]["max_tokens"] = 1024
+        self.assertTrue(compare_technical_reports(a, b)["complete_comparison"])
+        b["settings"]["max_tokens"] = 512
+        with self.assertRaises(ValueError):
+            compare_technical_reports(a, b)
+        a["settings"]["max_tokens"] = b["settings"]["max_tokens"] = 2049
+        with self.assertRaises(ValueError):
+            compare_technical_reports(a, b)
+
+    def test_legacy_reports_compatible_only_with_same_protocol(self):
+        a = report()
+        legacy = copy.deepcopy(a)
+        legacy["schema"] = "apex.technical-acceptance.v1"
+        for counts in legacy["domains"].values():
+            for key in ("fail_format", "token_limit", "incomplete"):
+                del counts[key]
+        self.assertEqual(compare_technical_reports(legacy, legacy)["schema"], "apex.technical-comparison.v1")
+        with self.assertRaises(ValueError):
+            compare_technical_reports(legacy, a)
 
 
 class TechnicalComparisonCLITests(unittest.TestCase):

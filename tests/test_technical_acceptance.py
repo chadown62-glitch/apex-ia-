@@ -5,7 +5,7 @@ import unittest
 from contextlib import redirect_stdout, redirect_stderr
 from unittest.mock import patch, Mock
 
-from apex.technical_acceptance import CASES, evaluate_technical_model, suite_fingerprint, _matches
+from apex.technical_acceptance import CASES, TechnicalCompletion, evaluate_technical_model, suite_fingerprint, _matches
 from scripts.qualify_technical_model import main
 
 ANSWERS = {case.prompt: case.expected_json for case in CASES}
@@ -75,9 +75,41 @@ class TechnicalAcceptanceTests(unittest.TestCase):
         self.assertNotIn("sensitive-output", text)
         self.assertNotIn(CASES[0].prompt, text)
 
+    def test_format_diagnostic_never_awards_strict_pass(self):
+        for wrapped in ("\n```json\n391\n```\n", "<think>private trace</think>\n391"):
+            result = evaluate_technical_model("fixture", lambda prompt:
+                ("fixture", wrapped if prompt == CASES[0].prompt else ANSWERS[prompt]))
+            self.assertEqual(result["cases"][0]["status"], "FAIL_FORMAT")
+            self.assertEqual(result["passed"], 15)
+            self.assertFalse(result["all_passed"])
+            self.assertNotIn("private trace", json.dumps(result))
+
+    def test_format_diagnostic_rejects_wrong_values_or_arbitrary_extraction(self):
+        for response in ("```json\n391.0\n```", "explanation 391",
+                         "<think>x</think><think>y</think>391", "```json\n391\n``` trailing"):
+            result = evaluate_technical_model("fixture", lambda prompt:
+                ("fixture", response if prompt == CASES[0].prompt else ANSWERS[prompt]))
+            self.assertEqual(result["cases"][0]["status"], "FAIL")
+
+    def test_token_limit_continues_fixed_cases_without_awarding_pass(self):
+        result = evaluate_technical_model("fixture", lambda prompt:
+            TechnicalCompletion("fixture", ANSWERS[prompt],
+                                "length" if prompt == CASES[0].prompt else "stop"))
+        self.assertEqual(result["cases"][0]["status"], "TOKEN_LIMIT")
+        self.assertEqual(result["passed"], 15)
+        self.assertEqual(result["domains"]["math"]["token_limit"], 1)
+        self.assertEqual(result["schema"], "apex.technical-acceptance.v2")
+
+    def test_other_incomplete_reason_interrupts_and_is_redacted(self):
+        result = evaluate_technical_model("fixture", lambda prompt:
+            TechnicalCompletion("fixture", ANSWERS[prompt], "private unexpected reason"))
+        self.assertEqual(result["cases"][0]["status"], "INCOMPLETE")
+        self.assertTrue(all(x["status"] == "NOT_RUN" for x in result["cases"][1:]))
+        self.assertNotIn("private unexpected reason", json.dumps(result))
+
 
 class TechnicalCLITests(unittest.TestCase):
-    def run_cli(self, backend="ollama", finish_reason="stop", model_used="fixture"):
+    def run_cli(self, backend="ollama", finish_reason="stop", model_used="fixture", extra=()):
         from apex.models.model import GenerationResult
         from apex.obs.status import Measurement
         provider = Mock()
@@ -86,7 +118,7 @@ class TechnicalCLITests(unittest.TestCase):
             tokens_prompt=Measurement.unknown(), tokens_completion=Measurement.unknown(),
             finish_reason=finish_reason, elapsed_s=0.1)
         args = ["qualify_technical_model", "--model", "fixture", "--backend", backend,
-                "--port", "1235", "--timeout", "30"]
+                "--port", "1235", "--timeout", "30", *extra]
         with patch.object(sys, "argv", args), \
                 patch("apex.models.provider.get_default_provider", return_value=provider) as factory, \
                 redirect_stdout(io.StringIO()) as out:
@@ -110,11 +142,24 @@ class TechnicalCLITests(unittest.TestCase):
         self.assertEqual(endpoint.url, "http://127.0.0.1:1235/v1")
         self.assertEqual(report["backend"], "lmstudio")
 
-    def test_cli_incomplete_completion(self):
+    def test_cli_token_limit_distinct_and_continues(self):
         code, report, provider, _ = self.run_cli(finish_reason="length")
         self.assertEqual(code, 1)
-        self.assertEqual(provider.generate.call_count, 1)
-        self.assertEqual(report["cases"][0]["status"], "ERROR")
+        self.assertEqual(provider.generate.call_count, 16)
+        self.assertTrue(all(row["status"] == "TOKEN_LIMIT" for row in report["cases"]))
+
+    def test_cli_explicit_recorded_budget(self):
+        code, report, provider, _ = self.run_cli(extra=("--context", "4096", "--max-tokens", "2048"))
+        self.assertEqual(code, 0)
+        self.assertEqual(report["settings"]["max_tokens"], 2048)
+        self.assertTrue(all(call.args[0].max_tokens == 2048 for call in provider.generate.call_args_list))
+
+    def test_cli_budget_cannot_exceed_context(self):
+        with patch.object(sys, "argv", ["qualify_technical_model", "--model", "fixture",
+                                         "--context", "512", "--max-tokens", "513"]), redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as exc:
+                main()
+            self.assertEqual(exc.exception.code, 2)
 
     def test_cli_mismatch(self):
         code, report, provider, _ = self.run_cli(model_used="different")

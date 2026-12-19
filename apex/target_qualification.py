@@ -22,7 +22,7 @@ from apex.models.model import GenerationRequest, GenerationResult
 from apex.models.provider import get_default_provider
 from apex.qualification_receipt import hardware_available
 from apex.qualification_register import Scope
-from apex.technical_acceptance import evaluate_technical_model
+from apex.technical_acceptance import TechnicalCompletion, evaluate_technical_model
 
 
 _LISTING_LIMIT = 1024 * 1024
@@ -89,13 +89,14 @@ def _runtime_preflight(backend: str, port: int, model: str, timeout: int) -> dic
 
 
 def _validate(scope: Scope, backend: str, port: int, context: int,
-              timeout: int, gpu_index: int | None) -> None:
+              timeout: int, gpu_index: int | None, max_tokens: int) -> None:
     if (not isinstance(scope, Scope)
             or not all(s.isprintable() for s in (scope.build, scope.environment, scope.model))
             or backend not in ("ollama", "lmstudio")
             or type(port) is not int or not 1 <= port <= 65535
             or type(context) is not int or not 512 <= context <= 131072
             or type(timeout) is not int or not 1 <= timeout <= 300
+            or type(max_tokens) is not int or not 1 <= max_tokens <= min(context, 8192)
             or (gpu_index is not None and (type(gpu_index) is not int or gpu_index < 0))):
         raise ValueError("invalid target qualification settings")
 
@@ -112,16 +113,17 @@ def _inventory(gpu_index: int | None) -> tuple[dict | None, dict]:
 
 def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
                    context: int = 2048, timeout: int = 120,
-                   gpu_index: int | None = None) -> dict:
-    _validate(scope, backend, port, context, timeout, gpu_index)
+                   gpu_index: int | None = None, max_tokens: int = 256) -> dict:
+    _validate(scope, backend, port, context, timeout, gpu_index, max_tokens)
     url = f"http://127.0.0.1:{port}/v1" if backend == "lmstudio" else "http://127.0.0.1:11434"
     endpoint = ModelEndpoint(pool_id="local", runtime=backend, url=url,
                              served_model=scope.model, max_context=context)
-    settings = {"context": context, "timeout": timeout, "max_tokens": 256, "temperature": 0.0}
+    settings = {"context": context, "timeout": timeout, "max_tokens": max_tokens, "temperature": 0.0}
     before, before_available = _inventory(gpu_index)
     smoke, technical = None, None
     setup_error = False
     provider = None
+    smoke_termination = None
     preflight = _runtime_preflight(backend, port, scope.model, timeout)
     if preflight["status"] == "READY":
         try:
@@ -132,16 +134,29 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
     if provider is not None:
         observations: list[GenerationResult] = []
 
-        def generate(prompt: str) -> tuple[str, str]:
+        def generate_result(prompt: str) -> GenerationResult:
             started = perf_counter()
             result = provider.generate(GenerationRequest(
-                endpoint=endpoint, prompt=prompt, max_tokens=256,
+                endpoint=endpoint, prompt=prompt, max_tokens=max_tokens,
                 temperature=0.0, timeout_s=timeout,
             ))
+            if result.finish_reason == "stop" and result.model_used == scope.model:
+                observations.append(replace(result, elapsed_s=perf_counter() - started))
+            return result
+
+        def generate_smoke(prompt: str) -> tuple[str, str]:
+            nonlocal smoke_termination
+            result = generate_result(prompt)
+            if result.model_used != scope.model:
+                return result.model_used, result.text
             if result.finish_reason != "stop":
+                smoke_termination = "TOKEN_LIMIT" if result.finish_reason == "length" else "INCOMPLETE"
                 raise ValueError("incomplete provider response")
-            observations.append(replace(result, elapsed_s=perf_counter() - started))
             return result.model_used, result.text
+
+        def generate_technical(prompt: str) -> TechnicalCompletion:
+            result = generate_result(prompt)
+            return TechnicalCompletion(result.model_used, result.text, result.finish_reason)
 
         def enrich(report: dict) -> dict:
             report["backend"] = backend
@@ -149,11 +164,11 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
             report["measurements"] = summarize_inference(tuple(observations))
             return report
 
-        smoke = enrich(evaluate_model(scope.model, generate))
+        smoke = enrich(evaluate_model(scope.model, generate_smoke))
         # Do not continue to more inference if the basic gate cannot pass.
         if smoke["success"]:
             observations.clear()
-            technical = enrich(evaluate_technical_model(scope.model, generate))
+            technical = enrich(evaluate_technical_model(scope.model, generate_technical))
 
     after, after_available = _inventory(gpu_index)
     hardware_complete = all(
@@ -174,6 +189,7 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
                         "Check the selected local runtime and exact model listing from the same Windows or WSL environment. See docs/READINESS_E134.md.",
         "provider_setup_error": setup_error,
         "smoke_status": "NOT_RUN" if smoke is None else "PASS" if smoke_pass else "NOT_PASSED",
+        "smoke_termination_diagnostic": smoke_termination,
         "technical_status": "NOT_RUN" if technical is None else "PASS" if technical_pass else "NOT_PASSED",
         "smoke": smoke,
         "technical": technical,

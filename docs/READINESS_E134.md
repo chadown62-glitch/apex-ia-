@@ -47,6 +47,13 @@ No inventory or exception text is returned. A successful listing is not
 proof that inference, the declared model weights or the hardware will pass.
 The four smoke calls may take up to four per-call timeouts in addition to
 provider listing checks and inventory overhead.
+E142 adds `--max-tokens` (default 256, bounded by the declared context
+and 8192) to both suites and records the selected budget. Smoke remains a
+strict gate: a length limit or other incomplete response interrupts smoke
+and prevents technical inference, with a separate termination diagnostic.
+Within the technical suite, TOKEN_LIMIT is not a pass and does not interrupt
+the remaining fixed cases. A format-only match is FAIL_FORMAT, never PASS.
+Do not interpret a token-limited run as a measured model-quality regression.
 
 The JSON output contains separate smoke and technical reports, before and
 after inventory, selected RAM/VRAM availability and a manual-review flag.
