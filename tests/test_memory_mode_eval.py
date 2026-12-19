@@ -45,18 +45,20 @@ class MemoryModeTests(unittest.TestCase):
         result = evaluate([case(mode="regression")])
         self.assertEqual(result["paired"]["vector"]["counts"]["regression"], 1)
         self.assertEqual(result["paired"]["hybrid"]["counts"]["regression"], 1)
-        self.assertEqual(result["schema"], "apex.memory-mode-eval.v2")
+        self.assertEqual(result["schema"], "apex.memory-mode-eval.v3")
+        self.assertEqual(result["settings"]["lexical_protocol"], "stopword-filtered-v1")
         self.assertEqual(result["settings"]["hybrid_protocol"], "cosine-gated-rerank-v2")
 
-    def test_unrelated_function_word_overlap_is_labelled_gain(self):
+    def test_unrelated_function_word_overlap_abstains_in_all_modes(self):
         query = "What is the battery voltage?"
         row = record("The camera image width is 640 pixels.")
         a = RecallCase(RecallExpectation("unrelated", frozenset(), frozenset({row.id})),
                        (row,), (), "camera", query, NOW, batch([row], [(0., 1.)], query=query))
         result = evaluate([a])
-        self.assertEqual(result["modes"]["lexical"]["counts"]["forbidden_retrieved"], 1)
-        self.assertEqual(result["modes"]["hybrid"]["counts"]["forbidden_retrieved"], 0)
-        self.assertEqual(result["paired"]["hybrid"]["counts"]["gain"], 1)
+        # E145: function-word-only overlap no longer admits the record lexically.
+        for mode in ("lexical", "vector", "hybrid"):
+            self.assertEqual(result["modes"][mode]["counts"]["forbidden_retrieved"], 0)
+        self.assertEqual(result["paired"]["hybrid"]["counts"]["unchanged_pass"], 1)
 
     def test_equal_totals_do_not_hide_regression(self):
         result = evaluate([case("gain"), case("loss", mode="regression")])

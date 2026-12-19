@@ -29,8 +29,33 @@ class ContextSelection:
     used_chars: int
 
 
+# Fixed French/English function words (casefolded, NFC). They carry no topic,
+# so sharing only these with a query must not make a record relevant. Single
+# letters cover elisions split by the tokenizer ("l'image" -> "l", "image").
+# Changing this list changes LEXICAL_PROTOCOL.
+STOPWORDS = frozenset({
+    "a", "à", "ai", "au", "aux", "avec", "c", "ça", "car", "ce", "ces", "cet", "cette",
+    "d", "dans", "de", "des", "donc", "dont", "du", "elle", "elles", "en", "est", "et",
+    "été", "être", "il", "ils", "j", "je", "l", "la", "le", "les", "leur", "leurs",
+    "lui", "m", "ma", "mais", "me", "mes", "mon", "n", "ne", "ni", "nos", "notre",
+    "nous", "on", "ont", "ou", "où", "par", "pas", "pour", "qu", "quand", "que", "quel",
+    "quelle", "quelles", "quels", "qui", "quoi", "s", "sa", "sans", "se", "ses", "son",
+    "sont", "sur", "t", "ta", "te", "tes", "ton", "tu", "un", "une", "vos", "votre",
+    "vous", "y", "an", "and", "are", "as", "at", "be", "been", "being", "but", "by",
+    "did", "do", "does", "for", "from", "had", "has", "have", "he", "her", "his", "how",
+    "i", "if", "in", "into", "is", "it", "its", "my", "no", "not", "of",
+    "or", "our", "she", "so", "than", "that", "the", "their", "them", "then", "these",
+    "they", "this", "those", "to", "was", "we", "were", "what", "when", "where",
+    "which", "who", "whom", "whose", "why", "will", "with", "you", "your",
+})
+
+LEXICAL_PROTOCOL = "stopword-filtered-v1"
+
+
 def _tokens(text: str) -> frozenset[str]:
-    return frozenset(re.findall(r"[^\W_]+", unicodedata.normalize("NFC", text).casefold()))
+    """Content terms: casefolded NFC word tokens minus fixed function words."""
+    words = re.findall(r"[^\W_]+", unicodedata.normalize("NFC", text).casefold())
+    return frozenset(words) - STOPWORDS
 
 
 def _aware(when: datetime) -> bool:
