@@ -13,6 +13,7 @@ import {
   getAgent,
   getAuditLog,
   getEvents,
+  getFeatures,
   getGate,
   getHealth,
   getLocalModels,
@@ -127,4 +128,8 @@ export function useRejectMission() {
  * owner loads and unloads models in LM Studio while APEX is open. */
 export function useLocalModels() {
   return usePolling(["local-models"], getLocalModels, 30_000);
+}
+
+export function useFeatures() {
+  return useQuery({ queryKey: ["features"], queryFn: getFeatures, staleTime: 300_000 });
 }

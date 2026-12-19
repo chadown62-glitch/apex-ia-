@@ -14,6 +14,7 @@ import { CodeIntelligencePage } from "../pages/CodeIntelligencePage";
 import { DashboardPage } from "../pages/DashboardPage";
 import { DesignStudioPage } from "../pages/DesignStudioPage";
 import { EvolutionTimelinePage } from "../pages/EvolutionTimelinePage";
+import { FeaturesPage } from "../pages/FeaturesPage";
 import { LocalModelsPage } from "../pages/LocalModelsPage";
 import { MissionCenterPage } from "../pages/MissionCenterPage";
 import { ProjectManagerPage } from "../pages/ProjectManagerPage";
@@ -27,6 +28,7 @@ const COMPONENTS: Partial<Record<string, Specialty["component"]>> = {
   dashboard: DashboardPage,
   chat: ChatPage,
   "local-models": LocalModelsPage,
+  features: FeaturesPage,
   agents: AgentsPage,
   "code-intelligence": CodeIntelligencePage,
   "design-studio": DesignStudioPage,

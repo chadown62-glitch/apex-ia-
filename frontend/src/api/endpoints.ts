@@ -10,6 +10,7 @@ import type {
   ApexEvent,
   AuditLogEntry,
   DataEnvelope,
+  FeatureMatrix,
   Gate,
   Health,
   LocalModels,
@@ -77,4 +78,10 @@ export function rejectMission(missionId: string, reason?: string): Promise<DataE
  * hint when LM Studio is not reachable. */
 export function getLocalModels(): Promise<DataEnvelope<LocalModels>> {
   return fetchEnvelope<LocalModels>("/local-models");
+}
+
+/** Roadmap traceability matrix (E153, #78): always `real`, read from the
+ * backend process; statuses are reviewed declarations with evidence links. */
+export function getFeatures(): Promise<DataEnvelope<FeatureMatrix>> {
+  return fetchEnvelope<FeatureMatrix>("/features");
 }

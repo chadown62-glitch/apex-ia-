@@ -36,6 +36,7 @@ READINESS_MODULES = (
     "tests.test_judge_panel_audit",
     "tests.test_judge_qualification",
     "tests.test_lmstudio_provider",
+    "tests.test_feature_matrix",
     "tests.test_local_chat",
     "tests.test_local_model_probe",
     "tests.test_memory_context",

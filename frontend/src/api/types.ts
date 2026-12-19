@@ -241,3 +241,31 @@ export type ChatStreamEvent =
   | { type: "reasoning"; text: string }
   | ChatDoneEvent
   | { type: "error"; kind: string; detail: string };
+
+// -- feature matrix (E153, #78) ------------------------------------------------
+
+export type FeatureStatus = "in_menu" | "read_only" | "offline" | "planned";
+
+export interface Feature {
+  id: string;
+  title: string;
+  priority: "P0" | "P1" | "P2";
+  domain: string;
+  status: FeatureStatus;
+  menu_route: string | null;
+  backend: string[];
+  evidence: string[];
+  missing: string;
+  owner_validated: boolean;
+  first_batch: boolean;
+}
+
+export interface FeatureMatrix {
+  schema_id: string;
+  total: number;
+  first_batch_total: number;
+  by_status: Record<FeatureStatus, number>;
+  owner_validated: number;
+  domains: string[];
+  features: Feature[];
+}

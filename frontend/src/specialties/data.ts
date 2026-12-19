@@ -59,6 +59,15 @@ export const SPECIALTY_DEFINITIONS: SpecialtyDefinition[] = [
     devStage: "connected",
   },
   {
+    id: "features",
+    label: "Fonctionnalités",
+    icon: "🗺️",
+    description: "Les 50 propositions approuvées : où elles sont dans le menu, preuves, ce qui manque.",
+    path: "/features",
+    status: "real",
+    devStage: "connected",
+  },
+  {
     id: "agents",
     label: "Agents / Clones",
     icon: "🤖",
