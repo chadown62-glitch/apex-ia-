@@ -25,7 +25,10 @@ python -m scripts.run_tokenizer_native_tests
 
 The runner rejects missing or mismatched dependency version (exit 2),
 failing, skipped or empty native suite (exit 1). Only an executed, successful,
-non-skipped native suite returns 0. The suite uses a locally constructed
+non-skipped native suite returns 0. Since E148, an expected failure
+(`@unittest.expectedFailure`) or an unexpected success is also exit 1.
+`wasSuccessful()` alone treated an expected failure as success, a false
+green. The suite uses a locally constructed
 WordLevel vocabulary to check measured counts, saved padding/truncation
 disabling, special-token exclusion, and CLI JSON output. It does not claim
 compatibility with the tokenizer of a specific Qwen or GPT-OSS model.

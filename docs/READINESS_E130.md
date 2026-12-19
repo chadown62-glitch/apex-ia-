@@ -43,3 +43,11 @@ and training authorization as unverified/false.
   Full Linux candidate discovery 1,398 vs exact base 1,387 with identical 65
   failure/error identities. CI run 50309564682.
 - No Qwen, GPT-OSS, actual target tokenizer, training or target PC test.
+
+Since E148 the receipt is `apex.tokenizer-profile.v2` and records
+`backend_version`. Only the backend version qualified by the native gate
+(`tokenizers==0.23.3`, installed with `pip install ".[tokenizer]"`) is
+accepted. Any other version is refused with "unsupported tokenizers backend
+version": `tokenizers` 1.0.0 removed `Tokenizer.encode`, `no_truncation` and
+`no_padding`, which previously surfaced as a misleading "artifact could not
+be loaded".
