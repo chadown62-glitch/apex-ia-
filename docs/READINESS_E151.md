@@ -114,6 +114,12 @@ line arrives.
   (`scripts/run_readiness_tests.py`), which CI runs on Ubuntu **and Windows**.
   The API tests need FastAPI, so they run in full discovery only. Local
   readiness subset: 830 executed, OK, 4 skipped.
+- **Windows fix found by hosted CI.** The first hosted Windows readiness run failed
+  `test_cancel_stops_reading_closes_the_connection_and_says_so`. Windows reports
+  the client's close as `ConnectionAbortedError` (WinError 10053), which the
+  fake server did not recognise as a disconnect. The fake now catches
+  `ConnectionError`, the common parent of the Linux and Windows errors. The
+  test's assertion is unchanged.
 - **Full discovery:** 1626 tests run, OK, 81 skipped (Linux, Python 3.12,
   SQLAlchemy 2.1.10).
 - **Ruff:** clean on all new and changed files.

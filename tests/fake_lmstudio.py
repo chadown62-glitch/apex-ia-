@@ -175,7 +175,8 @@ class FakeLMStudio:
                         self.wfile.flush()
                         if fake.chunk_delay_s:
                             time.sleep(fake.chunk_delay_s)
-                except (BrokenPipeError, ConnectionResetError):
+                except ConnectionError:
+                    # BrokenPipe/ConnectionReset on Linux, ConnectionAborted (WinError 10053) on Windows.
                     fake.client_disconnected.set()
                 self.close_connection = True
 
