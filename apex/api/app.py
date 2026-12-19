@@ -2,8 +2,9 @@
 APEX Control Center (docs/COGNITIVE_ARCHITECTURE.md §12).
 
 Périmètre : `/health`, `/gate`, `/registry`, `/events`, `/audit`, `/agents`,
-`/missions`, `/scheduler` — les seules données/actions réellement disponibles
-aujourd'hui.
+`/missions`, `/scheduler`, plus `/local-models` et `/chat` (E151 : modèles du
+serveur LM Studio local, restreints à l'interface de bouclage) — les seules
+données/actions réellement disponibles aujourd'hui.
 Learning/Code/Design/Projects/Research/Experiments/Benchmarks/Memory/Genome
 N'ONT PAS de route ici : leurs abstractions propriétaires restent `PLANNED`,
 et exposer une route qui ne peut renvoyer que des données inventées serait
@@ -20,7 +21,17 @@ from __future__ import annotations
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from apex.api.routes import agents, audit, events, gate, health, missions, registry, scheduler
+from apex.api.routes import (
+    agents,
+    audit,
+    events,
+    gate,
+    health,
+    local_models,
+    missions,
+    registry,
+    scheduler,
+)
 from apex.version import __version__
 
 API_PREFIX = "/api/v1"
@@ -38,7 +49,7 @@ def create_app() -> FastAPI:
 
     for router in (
         health.router, gate.router, registry.router, events.router, audit.router,
-        agents.router, missions.router, scheduler.router,
+        agents.router, missions.router, scheduler.router, local_models.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
 

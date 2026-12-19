@@ -238,3 +238,5 @@ E148 (Claude) closes the native tokenizer gate false-green on expected failures 
 E149 (Claude) adds docs/OWNER_VALIDATION_CHECKLIST.md: the four owner-only target-PC steps (O3–O6) with exact commands, expected receipts and pass/fail/blocked criteria; docs only.
 
 E150 (Claude) documents the #50 length/normalization basis and measures the E145 trade-off on technical function words (NOT/OR/CAR/A become ties, a bare "NOT" abstains; control unaffected); docs and a deterministic measurement script only.
+
+E151 (Claude, sprint L #79) adds `GET /api/v1/local-models` and streaming `POST /api/v1/chat` against the local LM Studio server (loopback only, text only, bounded, unknown token counts kept unknown); 43 new tests against a scripted fake server, 12/12 defence counter-proofs, full discovery 1626 OK. Real LM Studio not yet observed (owner check O8). See [E151](READINESS_E151.md).
