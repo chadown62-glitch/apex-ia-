@@ -3,7 +3,8 @@ APEX Control Center (docs/COGNITIVE_ARCHITECTURE.md §12).
 
 Périmètre : `/health`, `/gate`, `/registry`, `/events`, `/audit`, `/agents`,
 `/missions`, `/scheduler`, plus `/local-models` et `/chat` (E151 : modèles du
-serveur LM Studio local, restreints à l'interface de bouclage) — les seules
+serveur LM Studio local, restreints à l'interface de bouclage) et `/features`
+(E153 : matrice de traçabilité des 50 propositions) — les seules
 données/actions réellement disponibles aujourd'hui.
 Learning/Code/Design/Projects/Research/Experiments/Benchmarks/Memory/Genome
 N'ONT PAS de route ici : leurs abstractions propriétaires restent `PLANNED`,
@@ -25,6 +26,7 @@ from apex.api.routes import (
     agents,
     audit,
     events,
+    features,
     gate,
     health,
     local_models,
@@ -50,6 +52,7 @@ def create_app() -> FastAPI:
     for router in (
         health.router, gate.router, registry.router, events.router, audit.router,
         agents.router, missions.router, scheduler.router, local_models.router,
+        features.router,
     ):
         app.include_router(router, prefix=API_PREFIX)
 

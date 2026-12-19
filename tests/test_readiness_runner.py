@@ -31,5 +31,6 @@ class ReadinessRunnerTests(unittest.TestCase):
                      "tests.test_memory_vector_context",
                      "tests.test_memory_mode_eval",
                      "tests.test_local_embedding_recipe",
-                     "tests.test_local_chat"):
+                     "tests.test_local_chat",
+                     "tests.test_feature_matrix"):
             self.assertIn(name, READINESS_MODULES)
