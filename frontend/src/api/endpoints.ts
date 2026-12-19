@@ -12,6 +12,7 @@ import type {
   DataEnvelope,
   Gate,
   Health,
+  LocalModels,
   Mission,
   MissionCreateInput,
   Registry,
@@ -70,4 +71,10 @@ export function rejectMission(missionId: string, reason?: string): Promise<DataE
     method: "POST",
     body: JSON.stringify({ reason: reason ?? null }),
   });
+}
+
+/** Models exposed by the local LM Studio server (E151). `unknown` with a
+ * hint when LM Studio is not reachable. */
+export function getLocalModels(): Promise<DataEnvelope<LocalModels>> {
+  return fetchEnvelope<LocalModels>("/local-models");
 }

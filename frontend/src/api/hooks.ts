@@ -15,6 +15,7 @@ import {
   getEvents,
   getGate,
   getHealth,
+  getLocalModels,
   getMission,
   getRegistry,
   listAgents,
@@ -120,4 +121,10 @@ export function useRejectMission() {
       queryClient.invalidateQueries({ queryKey: ["missions", missionId] });
     },
   });
+}
+
+/** Local LM Studio models: refreshed on demand and every 30 s, because the
+ * owner loads and unloads models in LM Studio while APEX is open. */
+export function useLocalModels() {
+  return usePolling(["local-models"], getLocalModels, 30_000);
 }

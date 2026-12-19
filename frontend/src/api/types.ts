@@ -177,3 +177,67 @@ export interface MissionCreateInput {
   constraints?: string | null;
   assigned_agent?: string | null;
 }
+
+// -- local models and chat (E151/E152) -----------------------------------------
+// Mirror of apex/api/routes/local_models.py and apex/local_chat.py. `null`
+// always means "not reported by LM Studio", never zero or false.
+
+export interface LocalModel {
+  key: string;
+  display_name: string | null;
+  type: string | null;
+  loaded: boolean | null;
+  loaded_context_length: number | null;
+  max_context_length: number | null;
+  quantization: string | null;
+  bits_per_weight: number | null;
+  size_bytes: number | null;
+  params: string | null;
+  architecture: string | null;
+  publisher: string | null;
+  format: string | null;
+  vision: boolean | null;
+  trained_for_tool_use: boolean | null;
+}
+
+export interface LocalModels {
+  source: "native" | "openai-compat";
+  port: number;
+  skipped: number;
+  models: LocalModel[];
+}
+
+export type ChatRole = "system" | "user" | "assistant";
+
+export interface ChatMessageInput {
+  role: ChatRole;
+  content: string;
+}
+
+export interface ChatRequest {
+  model: string;
+  messages: ChatMessageInput[];
+  temperature?: number;
+  max_tokens?: number;
+}
+
+export interface ChatDoneEvent {
+  type: "done";
+  model_requested: string;
+  model_used: string | null;
+  model_matches_request: boolean | null;
+  finish_reason: string | null;
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  /** Measured by APEX; null only for a local stop before the server answered. */
+  elapsed_s: number | null;
+  first_token_s: number | null;
+  reply_chars: number | null;
+  cancelled: boolean;
+}
+
+export type ChatStreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "reasoning"; text: string }
+  | ChatDoneEvent
+  | { type: "error"; kind: string; detail: string };
