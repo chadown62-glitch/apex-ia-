@@ -14,13 +14,13 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tempfile
 import threading
 import time
 import unittest
 import unittest.mock
 
 from sqlalchemy import create_engine
-from sqlalchemy.pool import StaticPool
 
 from apex.agents.runtime import AgentRuntime
 from apex.config.schema import Capability, ComputePool, PoolLocation, TrustLevel
@@ -41,19 +41,25 @@ _SKIP_REASON = (
 )
 
 
-def sqlite_session_factory():
-    """StaticPool + check_same_thread=False : indispensable ici, à la
-    différence des autres fichiers de test — SchedulerService exécute
-    réellement des missions dans d'autres threads (ThreadPoolExecutor).
-    Sans ceci, SQLite « :memory: » donne une base DIFFÉRENTE par thread
-    (SingletonThreadPool par défaut) et le worker ne verrait jamais les
-    lignes créées par le thread principal."""
+def sqlite_session_factory(directory: str):
+    """Temporary *file* SQLite database, one connection per thread.
+
+    SchedulerService really runs missions in other threads
+    (ThreadPoolExecutor), so every thread must see the same rows. E147: the
+    previous fixture shared ONE ``:memory:`` connection across threads
+    (StaticPool + check_same_thread=False). Concurrent use of a single sqlite3
+    connection raises ``sqlite3.InterfaceError: bad parameter or other API
+    misuse`` intermittently (#36 CI; reproduced 4/300 locally). A file
+    database with SQLAlchemy's default pool gives each thread its own
+    connection; SQLite file locking plus a busy timeout serialises writes.
+    Production uses PostgreSQL (apex/db/engine.py) and is not affected.
+    """
     engine = create_engine(
-        "sqlite:///:memory:", future=True,
-        connect_args={"check_same_thread": False}, poolclass=StaticPool,
+        f"sqlite:///{os.path.join(directory, 'scheduler-test.db')}", future=True,
+        connect_args={"check_same_thread": False, "timeout": 30},
     )
     Base.metadata.create_all(engine)
-    return build_session_factory(engine)
+    return engine, build_session_factory(engine)
 
 
 def a_pool(**overrides) -> ComputePool:
@@ -74,7 +80,10 @@ class _SchedulerTestCase(unittest.TestCase):
     """Base commune : factory SQLite partagée entre threads + services."""
 
     def setUp(self) -> None:
-        self.factory = sqlite_session_factory()
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.engine, self.factory = sqlite_session_factory(directory.name)
+        self.addCleanup(self.engine.dispose)
         self.runtime = AgentRuntime(self.factory)
         self.mission_service = MissionService(self.factory)
         self.scheduler = SchedulerService(
