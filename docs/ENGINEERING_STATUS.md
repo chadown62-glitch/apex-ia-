@@ -222,3 +222,5 @@ E141 addresses Claude's PR #57 finding; four new tests, 165 focused executed, 15
 E142 addresses Claude's PR #53 review; eleven new tests, 192 focused executed, 186 passed, six skipped.
 
 E143 restricts the explicit Ollama qualification transport; six new tests, 231 focused executed, 224 passed, seven skipped.
+
+E145 (Claude) makes lexical relevance ignore a fixed French/English function-word list; six new tests, three defect-encoding assertions corrected, full discovery 1572 executed, OK, 81 skipped.

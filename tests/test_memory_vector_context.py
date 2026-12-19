@@ -47,8 +47,9 @@ class MemoryVectorTests(unittest.TestCase):
         )
         for query, text in examples:
             row = record(text)
+            # E145: lexical relevance ignores function words, so it abstains too.
             self.assertEqual(select_context((row,), (), domain="camera", query=query, now=NOW).status,
-                             "CANDIDATES")  # Legacy lexical mode is unchanged.
+                             "ABSTAIN")
             for vector in ((0., 1.), (-1., 0.), (1., 4.)):
                 for weight in (.1, .6, .9, 1.):
                     with self.subTest(query=query, vector=vector, weight=weight):
