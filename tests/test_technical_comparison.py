@@ -113,16 +113,18 @@ class TechnicalComparisonTests(unittest.TestCase):
         compare_technical_reports(a, b)
         self.assertEqual((a, b), original)
 
-    def test_token_limit_incomparable_but_other_cases_measured(self):
+    def test_token_limit_is_regression_and_other_cases_measured(self):
         a = report()
         b = evaluate_technical_model("fixture", lambda prompt:
             TechnicalCompletion("fixture", next(c.expected_json for c in CASES if c.prompt == prompt),
                                 "length" if prompt == CASES[0].prompt else "stop"))
         b.update(backend=a["backend"], settings=a["settings"])
         result = compare_technical_reports(a, b)
-        self.assertEqual(result["counts"]["incomparable"], 1)
+        # E144: observed non-pass at the identical recorded budget (was incomparable in E142).
+        self.assertEqual(result["counts"]["regression"], 1)
+        self.assertEqual(result["counts"]["incomparable"], 0)
         self.assertEqual(result["counts"]["unchanged_pass"], 15)
-        self.assertIsNone(result["net_pass_delta"])
+        self.assertEqual(result["net_pass_delta"], -1)
 
     def test_format_failure_remains_strict_failure(self):
         a = report(failures=(0,))
@@ -154,6 +156,58 @@ class TechnicalComparisonTests(unittest.TestCase):
         self.assertEqual(compare_technical_reports(legacy, legacy)["schema"], "apex.technical-comparison.v1")
         with self.assertRaises(ValueError):
             compare_technical_reports(legacy, a)
+
+
+class TokenLimitComparisonTests(unittest.TestCase):
+    """E144: TOKEN_LIMIT at an identical recorded budget is an observed non-pass."""
+
+    @staticmethod
+    def run_with(statuses):
+        answers = {case.prompt: case.expected_json for case in CASES}
+        by_prompt = {CASES[i].prompt: status for i, status in statuses.items()}
+
+        def generate(prompt):
+            status = by_prompt.get(prompt, "PASS")
+            if status == "TOKEN_LIMIT":
+                return TechnicalCompletion("fixture", "<think>unfinished", "length")
+            if status == "FAIL":
+                return TechnicalCompletion("fixture", "null", "stop")
+            if status == "ERROR":
+                raise RuntimeError("fixture")
+            return TechnicalCompletion("fixture", answers[prompt], "stop")
+        data = evaluate_technical_model("fixture", generate)
+        data["backend"] = "ollama"
+        data["settings"] = {"context": 4096, "timeout": 120, "max_tokens": 1024, "temperature": 0.0}
+        return data
+
+    def test_pass_to_token_limit_is_regression(self):
+        limited = self.run_with({0: "TOKEN_LIMIT", 1: "TOKEN_LIMIT", 2: "TOKEN_LIMIT"})
+        result = compare_technical_reports(self.run_with({}), limited)
+        self.assertEqual(result["counts"]["regression"], 3)
+        self.assertEqual(result["counts"]["incomparable"], 0)
+        self.assertTrue(result["complete_comparison"])
+        self.assertEqual(result["net_pass_delta"], -3)
+        self.assertFalse(result["no_observed_case_regression"])
+        self.assertEqual(sum(row["regression"] for row in result["domains"].values()), 3)
+        self.assertEqual([row["candidate"] for row in result["transitions"][:3]], ["TOKEN_LIMIT"] * 3)
+        self.assertEqual(result["schema"], "apex.technical-comparison.v3")
+
+    def test_token_limit_to_pass_is_gain(self):
+        result = compare_technical_reports(self.run_with({4: "TOKEN_LIMIT"}), self.run_with({}))
+        self.assertEqual(result["counts"]["gain"], 1)
+        self.assertEqual(result["transitions"][4]["reference"], "TOKEN_LIMIT")
+
+    def test_token_limit_and_fail_are_unchanged_failures(self):
+        result = compare_technical_reports(self.run_with({0: "TOKEN_LIMIT", 1: "FAIL"}),
+                                           self.run_with({0: "FAIL", 1: "TOKEN_LIMIT"}))
+        self.assertEqual(result["counts"]["unchanged_fail"], 2)
+        self.assertEqual(result["counts"]["regression"], 0)
+
+    def test_error_remains_incomparable(self):
+        result = compare_technical_reports(self.run_with({}), self.run_with({5: "ERROR"}))
+        self.assertEqual(result["counts"]["incomparable"], len(CASES) - 5)
+        self.assertIsNone(result["net_pass_delta"])
+        self.assertFalse(result["complete_comparison"])
 
 
 class TechnicalComparisonCLITests(unittest.TestCase):

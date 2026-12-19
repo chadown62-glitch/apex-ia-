@@ -23,7 +23,9 @@ the report. Completed-only measurements retain their meaning.
 The technical receipt is v2; comparison supports legacy v1 with v1 only
 and v2 with v2 only, with identical backend, context, timeout, token budget
 and temperature. FAIL_FORMAT and FAIL are both measured strict failures;
-TOKEN_LIMIT, INCOMPLETE, errors, mismatch and NOT_RUN are incomparable.
+INCOMPLETE, errors, mismatch and NOT_RUN are incomparable. E144 later made
+TOKEN_LIMIT a measured strict non-pass under the identical recorded budget
+(comparison receipt v3); see [E144](READINESS_E144.md).
 The original target smoke receipt is unchanged for existing consumers:
 incomplete smoke still blocks technical inference, with a separate bounded
 termination diagnostic. No automatic retries or other models are selected.
@@ -45,3 +47,8 @@ termination diagnostic. No automatic retries or other models are selected.
   identities, run 50462559551.
 - E142 hosted CI, real Qwen/GPT-OSS, model budget calibration, target-device
   validation and merge pending. No production qualification or training.
+
+Note: an Ollama build that omits `done_reason` yields `finish_reason=None`,
+which is INCOMPLETE and interrupts the remaining cases (the same behaviour as
+before E142). On a target PC, an all-NOT_RUN technical receipt after one
+INCOMPLETE case points to the runtime version, not to the model.

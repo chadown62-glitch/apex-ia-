@@ -27,6 +27,13 @@ python -m scripts.qualify_target_pc --build COMMIT_ID --environment PC_LABEL --m
 python -m scripts.qualify_target_pc --build COMMIT_ID --environment PC_LABEL --model MODEL_ID --backend lmstudio --port 1234 --gpu-index 0
 ```
 
+For Ollama, `MODEL_ID` must be the full `name:tag` exactly as `ollama list`
+prints it (for example `qwen3:latest`, not `qwen3`). The qualification
+preflight and transport match the exact listed name and do not apply
+Ollama's implicit `:latest`, so a short name reports `MODEL_NOT_LISTED`
+even though the model is installed. For LM Studio, use the exact model id
+listed by its `/v1/models` endpoint.
+
 Omit the GPU index for a CPU-only or non-NVIDIA run. The GPU query is opt-in
 and uses the existing fixed NVIDIA inventory command. In WSL check whether
 `command -v nvidia-smi` resolves; missing PATH visibility (including the usual

@@ -7,7 +7,11 @@ from collections import Counter
 from apex.technical_acceptance import CASES, _INTERRUPTS, _STATUSES, suite_fingerprint
 
 _LEGACY_KNOWN = frozenset({"PASS", "FAIL", "ERROR", "MODEL_MISMATCH", "NOT_RUN"})
-_COMPARABLE = frozenset({"PASS", "FAIL", "FAIL_FORMAT"})
+# Observed strict outcomes under the matched, recorded protocol. TOKEN_LIMIT is
+# an observed non-pass at the identical recorded token budget (E144), not an
+# unknown: PASS -> TOKEN_LIMIT is a regression. ERROR, INCOMPLETE,
+# MODEL_MISMATCH and NOT_RUN remain incomparable.
+_COMPARABLE = frozenset({"PASS", "FAIL", "FAIL_FORMAT", "TOKEN_LIMIT"})
 _CATEGORIES = ("unchanged_pass", "unchanged_fail", "gain", "regression", "incomparable")
 
 
@@ -103,7 +107,7 @@ def compare_technical_reports(reference: dict, candidate: dict) -> dict:
     complete = counts["incomparable"] == 0
     return {
         "schema": ("apex.technical-comparison.v1" if reference["schema"] == "apex.technical-acceptance.v1"
-                   else "apex.technical-comparison.v2"),
+                   else "apex.technical-comparison.v3"),
         "suite_sha256": suite_fingerprint(),
         "reference_model": reference["model"],
         "candidate_model": candidate["model"],

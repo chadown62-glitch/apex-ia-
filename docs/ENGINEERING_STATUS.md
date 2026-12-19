@@ -224,3 +224,5 @@ E142 addresses Claude's PR #53 review; eleven new tests, 192 focused executed, 1
 E143 restricts the explicit Ollama qualification transport; six new tests, 231 focused executed, 224 passed, seven skipped.
 
 E145 (Claude) makes lexical relevance ignore a fixed French/English function-word list; six new tests, three defect-encoding assertions corrected, full discovery 1572 executed, OK, 81 skipped.
+
+E144 (Claude, reassigned from ChatGPT) counts TOKEN_LIMIT under matched budgets as a measured non-pass in technical comparison (receipt v3), plus E134/E142/E143 doc and comment fixes; four new tests and one E142 assertion corrected.
