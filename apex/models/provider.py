@@ -39,12 +39,16 @@ class ModelProvider(ABC):
         JAMAIS un résultat inventé."""
 
 
-def get_default_provider(endpoint: ModelEndpoint) -> ModelProvider:
+def get_default_provider(endpoint: ModelEndpoint, *, local_qualification: bool = False) -> ModelProvider:
     """Seul point de construction utilisé par de futurs consommateurs —
     c'est ICI, et seulement ici, qu'un backend différent (vLLM, un
     fournisseur distant) serait choisi une fois réellement implémenté.
     LM Studio local est sélectionné seulement pour runtime=lmstudio ;
     le comportement historique Ollama est conservé sinon."""
+    if type(local_qualification) is not bool or (
+        local_qualification and endpoint.runtime not in ("lmstudio", "ollama")
+    ):
+        raise ValueError("invalid local qualification provider")
     if endpoint.runtime == "lmstudio":
         import os
 
@@ -53,4 +57,6 @@ def get_default_provider(endpoint: ModelEndpoint) -> ModelProvider:
         return LMStudioProvider(endpoint, api_token=os.environ.get("APEX_LOCAL_MODEL_TOKEN"))
     from apex.models.ollama import OllamaProvider
 
+    if local_qualification:
+        return OllamaProvider(endpoint, local_qualification=True)
     return OllamaProvider(endpoint)

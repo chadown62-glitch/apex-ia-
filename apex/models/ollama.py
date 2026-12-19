@@ -21,16 +21,32 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
+from http.client import HTTPException
 from typing import Any
 
 from apex.config.schema import ModelEndpoint
 from apex.errors import ModelProviderError, TimeoutExceeded
+from apex.local_model_probe import _NoRedirect
 from apex.models.model import GenerationRequest, GenerationResult, ModelCapabilityReport
 from apex.models.provider import ModelProvider
 from apex.obs.capability import CapabilityStatus
 from apex.obs.status import Measurement
 
 _ERROR_DETAIL_MAX_CHARS = 300
+_QUALIFICATION_RESPONSE_LIMIT = 4 * 1024 * 1024
+
+
+def _unique_keys(pairs):
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError("duplicate response key")
+        seen[key] = value
+    return seen
+
+
+def _reject_json_constant(_value):
+    raise ValueError("invalid JSON constant")
 
 
 def _truncate(text: str) -> str:
@@ -39,10 +55,35 @@ def _truncate(text: str) -> str:
 
 
 class OllamaProvider(ModelProvider):
-    def __init__(self, endpoint: ModelEndpoint, *, connect_timeout_s: float = 2.0) -> None:
+    def __init__(self, endpoint: ModelEndpoint, *, connect_timeout_s: float = 2.0,
+                 local_qualification: bool = False) -> None:
         self._endpoint = endpoint
         self._base_url = endpoint.url.rstrip("/")
         self._connect_timeout_s = connect_timeout_s
+        if type(local_qualification) is not bool:
+            raise ValueError("invalid qualification mode")
+        self._local_qualification = local_qualification
+        if local_qualification and (endpoint.runtime != "ollama"
+                                    or endpoint.url not in ("http://127.0.0.1:11434",
+                                                           "http://127.0.0.1:11434/")):
+            raise ValueError("qualification requires the fixed Ollama loopback endpoint")
+        self._qualification_opener = (
+            urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+            if local_qualification else None)
+
+    def _open_json(self, req, timeout: float):
+        if self._qualification_opener is None:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        allowed = {(self._base_url + "/api/tags", "GET"),
+                   (self._base_url + "/api/generate", "POST")}
+        if (req.full_url, req.get_method()) not in allowed:
+            raise ValueError("unsupported local qualification request")
+        with self._qualification_opener.open(req, timeout=timeout) as resp:
+            raw = resp.read(_QUALIFICATION_RESPONSE_LIMIT + 1)
+        if len(raw) > _QUALIFICATION_RESPONSE_LIMIT:
+            raise ValueError("oversized local qualification response")
+        return json.loads(raw, object_pairs_hook=_unique_keys, parse_constant=_reject_json_constant)
 
     # -- détection --------------------------------------------------------
 
@@ -52,18 +93,32 @@ class OllamaProvider(ModelProvider):
         principe que `apex.gate.checks`)."""
         req = urllib.request.Request(f"{self._base_url}/api/tags", method="GET")
         try:
-            with urllib.request.urlopen(req, timeout=self._connect_timeout_s) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-        except (TimeoutError, urllib.error.URLError, OSError, ValueError):
+            payload = self._open_json(req, self._connect_timeout_s)
+        except (TimeoutError, urllib.error.URLError, OSError, ValueError,
+                HTTPException, RecursionError, OverflowError):
             return None
         models = payload.get("models") if isinstance(payload, dict) else None
         if not isinstance(models, list):
             return None
+        if self._local_qualification:
+            if any(not isinstance(row, dict) or not isinstance(row.get("name"), str)
+                   or not row["name"] for row in models):
+                return None
+            matches = [row for row in models if row["name"] == self._endpoint.served_model]
+            if len(matches) != 1:
+                return [] if not matches else None
+            row = matches[0]
+            if (row.get("remote_model") or row.get("remote_host")
+                    or ("model" in row and row["model"] != self._endpoint.served_model)):
+                return None
+            return [self._endpoint.served_model]
         return [m["name"] for m in models if isinstance(m, dict)
                 and isinstance(m.get("name"), str) and m["name"].strip()]
 
     def _model_present(self, tags: list[str]) -> bool:
         served = self._endpoint.served_model
+        if self._local_qualification:
+            return served in tags
         return any(tag == served or tag.startswith(f"{served}:") for tag in tags)
 
     def detect(self) -> ModelCapabilityReport:
@@ -161,6 +216,9 @@ class OllamaProvider(ModelProvider):
         est levé — l'appelant, qui détient déjà cet événement, sait pourquoi.
         Ne retourne aucune statistique agrégée : utiliser `generate()` pour
         les `Measurement` de tokens."""
+        if self._local_qualification:
+            raise ModelProviderError("OllamaProvider.generate_stream", endpoint_url=self._base_url,
+                                     detail="qualification mode is non-streaming")
         report = self.detect()
         if not report.is_available:
             raise ModelProviderError(
@@ -204,9 +262,16 @@ class OllamaProvider(ModelProvider):
         req = urllib.request.Request(
             url, data=data, headers={"Content-Type": "application/json"}, method="POST",
         )
+        if self._local_qualification:
+            try:
+                return self._open_json(req, timeout_s)
+            except TimeoutError:
+                raise TimeoutExceeded("OllamaProvider.generate", timeout_s) from None
+            except (OSError, ValueError, HTTPException, RecursionError, OverflowError):
+                raise ModelProviderError("OllamaProvider.generate", endpoint_url=self._base_url,
+                                         detail="local qualification response unavailable or invalid") from None
         try:
-            with urllib.request.urlopen(req, timeout=timeout_s) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+            return self._open_json(req, timeout_s)
         except TimeoutError as exc:
             raise TimeoutExceeded("OllamaProvider.generate", timeout_s) from exc
         except urllib.error.HTTPError as exc:

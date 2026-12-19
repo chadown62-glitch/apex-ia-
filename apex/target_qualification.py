@@ -127,7 +127,7 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
     preflight = _runtime_preflight(backend, port, scope.model, timeout)
     if preflight["status"] == "READY":
         try:
-            provider = get_default_provider(endpoint)
+            provider = get_default_provider(endpoint, local_qualification=True)
         except Exception:
             setup_error = True
 

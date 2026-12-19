@@ -123,6 +123,7 @@ class TechnicalCLITests(unittest.TestCase):
                 patch("apex.models.provider.get_default_provider", return_value=provider) as factory, \
                 redirect_stdout(io.StringIO()) as out:
             code = main()
+        self.assertEqual(factory.call_args.kwargs, {"local_qualification": True})
         return code, json.loads(out.getvalue()), provider, factory.call_args.args[0]
 
     def test_cli_ollama_loopback(self):

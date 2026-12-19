@@ -15,11 +15,14 @@ import socket
 import threading
 import time
 import unittest
+from unittest.mock import MagicMock, patch
+from urllib.error import HTTPError
 
 from apex.config.schema import ModelEndpoint
 from apex.errors import ModelProviderError, TimeoutExceeded
 from apex.models.model import GenerationRequest
 from apex.models.ollama import OllamaProvider
+from apex.models.provider import get_default_provider
 from apex.obs.capability import CapabilityStatus
 from apex.obs.status import DataStatus
 
@@ -243,6 +246,90 @@ class TestGenerateStream(_FakeOllamaTestCase):
         event.set()
         collected.extend(gen)  # doit s'arrêter, pas continuer jusqu'au bout
         self.assertLess(len(collected), 2)
+
+
+class TestLocalQualificationTransport(unittest.TestCase):
+    def setUp(self):
+        self.endpoint = an_endpoint("http://127.0.0.1:11434")
+        self.opener = MagicMock()
+        self.factory = patch("apex.models.ollama.urllib.request.build_opener",
+                             return_value=self.opener)
+        self.make_opener = self.factory.start()
+        self.addCleanup(self.factory.stop)
+
+    @staticmethod
+    def response(data):
+        obj = MagicMock()
+        raw = data if isinstance(data, bytes) else json.dumps(data).encode()
+        obj.__enter__.return_value.read.return_value = raw
+        return obj
+
+    def tags(self, **fields):
+        return {"models": [{"name": _OLLAMA_MODEL, **fields}, {"name": "other-model"}]}
+
+    def provider(self):
+        return get_default_provider(self.endpoint, local_qualification=True)
+
+    def test_selected_fixed_route_and_bounded_completion(self):
+        self.opener.open.side_effect = [
+            self.response(self.tags()),
+            self.response({"done": True, "model": _OLLAMA_MODEL, "response": "42", "done_reason": "stop"}),
+        ]
+        with patch("apex.models.ollama.urllib.request.urlopen") as generic:
+            result = self.provider().generate(GenerationRequest(endpoint=self.endpoint, prompt="fixture"))
+        generic.assert_not_called()
+        self.assertEqual(result.text, "42")
+        self.assertEqual(self.make_opener.call_args.args[0].proxies, {})
+        self.assertEqual(self.make_opener.call_args.args[1].__class__.__name__, "_NoRedirect")
+        self.assertEqual([(c.args[0].full_url, c.args[0].get_method()) for c in self.opener.open.call_args_list],
+                         [("http://127.0.0.1:11434/api/tags", "GET"),
+                          ("http://127.0.0.1:11434/api/generate", "POST")])
+
+    def test_invalid_endpoint_and_runtime_refused_before_transport(self):
+        for endpoint in (an_endpoint("http://localhost:11434"),
+                         an_endpoint("http://127.0.0.1:11435"),
+                         an_endpoint("http://127.0.0.1:11434/path"),
+                         an_endpoint("http://127.0.0.1:11434", runtime="external")):
+            with self.subTest(endpoint=endpoint), self.assertRaises(ValueError):
+                get_default_provider(endpoint, local_qualification=True)
+        self.make_opener.assert_not_called()
+
+    def test_exact_local_identity_required_each_listing(self):
+        for payload in ({"models": [{"name": _OLLAMA_MODEL + ":other"}]},
+                        self.tags(remote_model="remote"),
+                        self.tags(remote_host="remote"),
+                        self.tags(model="different"),
+                        {"models": [{"name": _OLLAMA_MODEL}]*2}):
+            with self.subTest(payload=payload):
+                self.opener.open.side_effect = [self.response(payload)]
+                with self.assertRaises(ModelProviderError):
+                    self.provider().generate(GenerationRequest(endpoint=self.endpoint, prompt="fixture"))
+                self.assertEqual(self.opener.open.call_args.args[0].get_method(), "GET")
+
+    def test_listing_bound_and_no_other_inventory(self):
+        provider = self.provider()
+        self.opener.open.side_effect = [self.response(b"x"*(4*1024*1024+1)),
+                                        self.response(self.tags())]
+        self.assertFalse(provider.detect().is_available)
+        report = provider.detect()
+        self.assertTrue(report.is_available)
+        self.assertEqual(report.facts["available_models"], [_OLLAMA_MODEL])
+
+    def test_completion_failure_redacted_and_bounded(self):
+        for bad in (self.response(b"x"*(4*1024*1024+1)),
+                    HTTPError("http://127.0.0.1:11434/api/generate", 302, "private fixture", {}, None),
+                    self.response(b'{"done":true,"done":false}')):
+            with self.subTest(kind=type(bad)):
+                self.opener.open.side_effect = [self.response(self.tags()), bad]
+                with self.assertRaisesRegex(ModelProviderError, "local qualification response") as err:
+                    self.provider().generate(GenerationRequest(endpoint=self.endpoint, prompt="fixture"))
+                self.assertNotIn("private fixture", str(err.exception))
+                self.assertIsNone(err.exception.__cause__)
+
+    def test_local_qualification_stream_refused_before_any_call(self):
+        with self.assertRaises(ModelProviderError):
+            list(self.provider().generate_stream(GenerationRequest(endpoint=self.endpoint, prompt="fixture")))
+        self.opener.open.assert_not_called()
 
 
 @unittest.skipUnless(_real_ollama_url() is not None, "aucun démon Ollama réel joignable sur cette machine")
