@@ -5,18 +5,87 @@ production qualification is authorized by this descriptive test.
 """
 from __future__ import annotations
 
+import json
+import os
+import urllib.request
 from dataclasses import replace
+from http.client import HTTPException
 from time import perf_counter
+from urllib.error import HTTPError
 
 from apex.config.schema import ModelEndpoint
 from apex.hardware_snapshot import snapshot
 from apex.inference_metrics import summarize_inference
+from apex.local_model_probe import _NoRedirect
 from apex.model_acceptance import evaluate_model
 from apex.models.model import GenerationRequest, GenerationResult
 from apex.models.provider import get_default_provider
 from apex.qualification_receipt import hardware_available
 from apex.qualification_register import Scope
 from apex.technical_acceptance import evaluate_technical_model
+
+
+_LISTING_LIMIT = 1024 * 1024
+
+
+def _unique_listing_keys(pairs):
+    seen = {}
+    for key, value in pairs:
+        if key in seen:
+            raise ValueError("duplicate listing key")
+        seen[key] = value
+    return seen
+
+
+def _reject_listing_constant(_value):
+    raise ValueError("invalid listing constant")
+
+
+def _runtime_preflight(backend: str, port: int, model: str, timeout: int) -> dict:
+    """One bounded model-listing request; never export the inventory or error body."""
+    url = ("http://127.0.0.1:11434/api/tags" if backend == "ollama"
+           else f"http://127.0.0.1:{port}/v1/models")
+    headers = {"Accept": "application/json"}
+    if backend == "lmstudio":
+        token = os.environ.get("APEX_LOCAL_MODEL_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+    result = {"runtime_reachable": False, "status": "UNAVAILABLE",
+              "selected_model_listed": None, "timeout_s": min(timeout, 2)}
+    try:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
+        req = urllib.request.Request(url, headers=headers, method="GET")
+        with opener.open(req, timeout=result["timeout_s"]) as response:
+            result["runtime_reachable"] = True
+            result["status"] = "LISTING_INVALID"
+            raw = response.read(_LISTING_LIMIT + 1)
+        if len(raw) > _LISTING_LIMIT:
+            return result
+        decoded = json.loads(raw, object_pairs_hook=_unique_listing_keys,
+                             parse_constant=_reject_listing_constant)
+        rows = decoded.get("models" if backend == "ollama" else "data") if isinstance(decoded, dict) else None
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            return result
+        field = "name" if backend == "ollama" else "id"
+        if any(not isinstance(row.get(field), str) or not row[field] for row in rows):
+            return result
+        matches = [row for row in rows if row[field] == model]
+        if len(matches) > 1:
+            return result
+        result["selected_model_listed"] = bool(matches)
+        result["status"] = "READY" if matches else "MODEL_NOT_LISTED"
+        if backend == "ollama" and matches:
+            row = matches[0]
+            if row.get("remote_model") or row.get("remote_host") or (
+                "model" in row and row["model"] != model
+            ):
+                result["status"] = "MODEL_IDENTITY_UNCONFIRMED"
+    except HTTPError:
+        result["runtime_reachable"] = True
+        result["status"] = "LISTING_HTTP_ERROR"
+    except (OSError, ValueError, HTTPException, RecursionError, OverflowError):
+        pass
+    return result
 
 
 def _validate(scope: Scope, backend: str, port: int, context: int,
@@ -52,11 +121,13 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
     before, before_available = _inventory(gpu_index)
     smoke, technical = None, None
     setup_error = False
-    try:
-        provider = get_default_provider(endpoint)
-    except Exception:
-        provider = None
-        setup_error = True
+    provider = None
+    preflight = _runtime_preflight(backend, port, scope.model, timeout)
+    if preflight["status"] == "READY":
+        try:
+            provider = get_default_provider(endpoint)
+        except Exception:
+            setup_error = True
 
     if provider is not None:
         observations: list[GenerationResult] = []
@@ -97,6 +168,10 @@ def qualify_target(scope: Scope, *, backend: str, port: int = 1234,
         "scope": {"build": scope.build, "environment": scope.environment, "model": scope.model},
         "backend": backend,
         "settings": settings,
+        "runtime_preflight": preflight,
+        "runtime_reachable": preflight["runtime_reachable"],
+        "runtime_hint": None if preflight["status"] == "READY" else
+                        "Check the selected local runtime and exact model listing from the same Windows or WSL environment. See docs/READINESS_E134.md.",
         "provider_setup_error": setup_error,
         "smoke_status": "NOT_RUN" if smoke is None else "PASS" if smoke_pass else "NOT_PASSED",
         "technical_status": "NOT_RUN" if technical is None else "PASS" if technical_pass else "NOT_PASSED",
