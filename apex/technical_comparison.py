@@ -7,7 +7,9 @@ from collections import Counter
 from apex.technical_acceptance import CASES, _INTERRUPTS, _STATUSES, suite_fingerprint
 
 _LEGACY_KNOWN = frozenset({"PASS", "FAIL", "ERROR", "MODEL_MISMATCH", "NOT_RUN"})
-_COMPARABLE = frozenset({"PASS", "FAIL", "FAIL_FORMAT"})
+# A length-limited completion is an observed strict non-pass under the
+# same recorded generation budget, not an unmeasured case.
+_COMPARABLE = frozenset({"PASS", "FAIL", "FAIL_FORMAT", "TOKEN_LIMIT"})
 _CATEGORIES = ("unchanged_pass", "unchanged_fail", "gain", "regression", "incomparable")
 
 
@@ -103,7 +105,7 @@ def compare_technical_reports(reference: dict, candidate: dict) -> dict:
     complete = counts["incomparable"] == 0
     return {
         "schema": ("apex.technical-comparison.v1" if reference["schema"] == "apex.technical-acceptance.v1"
-                   else "apex.technical-comparison.v2"),
+                   else "apex.technical-comparison.v3"),
         "suite_sha256": suite_fingerprint(),
         "reference_model": reference["model"],
         "candidate_model": candidate["model"],

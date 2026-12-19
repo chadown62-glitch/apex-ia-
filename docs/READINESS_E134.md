@@ -22,6 +22,10 @@ Start the selected local runtime with the intended model already installed.
 Choose the actual build, environment, exact model identifier, and (if
 applicable) the selected NVIDIA GPU index. Example command templates:
 
+For Ollama use the full installed `name:tag` exactly as shown by
+`ollama list` (for example `qwen3:latest` rather than `qwen3`).
+The qualification recipe deliberately does not resolve shorthand aliases.
+
 ```sh
 python -m scripts.qualify_target_pc --build COMMIT_ID --environment PC_LABEL --model MODEL_ID --backend ollama --gpu-index 0
 python -m scripts.qualify_target_pc --build COMMIT_ID --environment PC_LABEL --model MODEL_ID --backend lmstudio --port 1234 --gpu-index 0
@@ -53,7 +57,9 @@ strict gate: a length limit or other incomplete response interrupts smoke
 and prevents technical inference, with a separate termination diagnostic.
 Within the technical suite, TOKEN_LIMIT is not a pass and does not interrupt
 the remaining fixed cases. A format-only match is FAIL_FORMAT, never PASS.
-Do not interpret a token-limited run as a measured model-quality regression.
+E144 counts TOKEN_LIMIT as an observed strict non-pass in comparisons with
+identical recorded settings: PASS to TOKEN_LIMIT is a loss of benchmark
+passes at the selected budget, not proof of intrinsic model-quality loss.
 
 The JSON output contains separate smoke and technical reports, before and
 after inventory, selected RAM/VRAM availability and a manual-review flag.
