@@ -10,7 +10,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import patch
 
-from apex.tokenizer_profile import TOKENIZER_LIMIT, profile_tokenizer
+from apex.tokenizer_profile import SUPPORTED_TOKENIZERS_VERSION, TOKENIZER_LIMIT, profile_tokenizer
 from tests.test_corpus_profile import fixture
 
 
@@ -43,14 +43,29 @@ class TokenizerProfileTests(unittest.TestCase):
         self.sha = hashlib.sha256(self.path.read_bytes()).hexdigest()
         self.plan, self.split = fixture()
         self.backend = ExampleTokenizer()
-        self.module = types.SimpleNamespace(Tokenizer=types.SimpleNamespace(
-            from_str=lambda raw: self.backend))
+        self.module = types.SimpleNamespace(
+            __version__=SUPPORTED_TOKENIZERS_VERSION,
+            Tokenizer=types.SimpleNamespace(from_str=lambda raw: self.backend))
 
     def run_profile(self, **kwargs):
         with patch.dict(sys.modules, {"tokenizers": self.module}):
             return profile_tokenizer(kwargs.pop("plan", self.plan), kwargs.pop("split", self.split),
                                      tokenizer_path=kwargs.pop("tokenizer_path", self.path),
                                      tokenizer_sha256=kwargs.pop("tokenizer_sha256", self.sha))
+
+    def test_receipt_records_backend_version(self):
+        report = self.run_profile()
+        self.assertEqual(report["schema"], "apex.tokenizer-profile.v2")
+        self.assertEqual(report["backend_version"], SUPPORTED_TOKENIZERS_VERSION)
+
+    def test_unqualified_backend_version_refused(self):
+        # E148 (#51 finding): tokenizers 1.0.0 changed the API; refuse clearly.
+        for version in ("1.0.0", "0.23.4", None):
+            with self.subTest(version=version):
+                self.module.__version__ = version
+                with self.assertRaisesRegex(ValueError, "unsupported tokenizers backend version"):
+                    self.run_profile()
+                self.assertEqual(self.backend.calls, [])
 
     def test_exact_segment_counts(self):
         report = self.run_profile()

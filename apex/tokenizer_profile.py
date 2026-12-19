@@ -14,6 +14,10 @@ from apex.corpus_preflight import verify_corpus
 from apex.corpus_quality import CorpusSplit
 
 TOKENIZER_LIMIT = 32 * 1024 * 1024
+# The only backend version qualified by the native CI gate (E131/E148). 1.0.0
+# removed Tokenizer.encode/no_truncation/no_padding; other versions are
+# refused with a distinct error instead of a misleading "could not be loaded".
+SUPPORTED_TOKENIZERS_VERSION = "0.23.3"
 
 
 def _load_tokenizer(path: Path, expected_sha256: str):
@@ -27,9 +31,13 @@ def _load_tokenizer(path: Path, expected_sha256: str):
     if hashlib.sha256(raw).hexdigest() != expected_sha256:
         raise ValueError("tokenizer digest mismatch")
     try:
+        import tokenizers
         from tokenizers import Tokenizer
     except ImportError:
         raise ValueError("optional local tokenizers backend unavailable") from None
+    backend_version = getattr(tokenizers, "__version__", None)
+    if backend_version != SUPPORTED_TOKENIZERS_VERSION:
+        raise ValueError("unsupported tokenizers backend version")
     try:
         tokenizer = Tokenizer.from_str(raw.decode("utf-8"))
         # Explicitly avoid silently shortened or padded measurements.
@@ -37,7 +45,7 @@ def _load_tokenizer(path: Path, expected_sha256: str):
         tokenizer.no_padding()
     except Exception:
         raise ValueError("tokenizer artifact could not be loaded") from None
-    return tokenizer
+    return tokenizer, backend_version
 
 
 def _count(tokenizer, text: str) -> int:
@@ -53,7 +61,7 @@ def _count(tokenizer, text: str) -> int:
 def profile_tokenizer(plan: AdapterPlan, split: CorpusSplit, *, tokenizer_path: Path,
                       tokenizer_sha256: str) -> dict:
     integrity = verify_corpus(split, plan)
-    tokenizer = _load_tokenizer(tokenizer_path, tokenizer_sha256)
+    tokenizer, backend_version = _load_tokenizer(tokenizer_path, tokenizer_sha256)
     parts = {}
     for part in ("train", "validation", "test"):
         lengths, zero_segments = [], 0
@@ -72,10 +80,11 @@ def profile_tokenizer(plan: AdapterPlan, split: CorpusSplit, *, tokenizer_path: 
             "zero_token_segments": zero_segments,
         }
     return {
-        "schema": "apex.tokenizer-profile.v1",
+        "schema": "apex.tokenizer-profile.v2",
         "plan_sha256": integrity["plan_sha256"],
         "tokenizer_sha256": tokenizer_sha256,
         "backend": "tokenizers-local-json",
+        "backend_version": backend_version,
         "partition_integrity": True,
         "plan_context_tokens": plan.context_tokens,
         "partitions": parts,

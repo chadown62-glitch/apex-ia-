@@ -5,8 +5,21 @@ import sys
 import unittest
 from importlib.metadata import PackageNotFoundError, version
 
-PINNED_VERSION = "0.23.3"
+from apex.tokenizer_profile import SUPPORTED_TOKENIZERS_VERSION
+
+PINNED_VERSION = SUPPORTED_TOKENIZERS_VERSION
 NATIVE_SUITE = "tests.test_tokenizer_profile.OptionalNativeTokenizerTests"
+
+
+def accepted(result: unittest.TestResult) -> bool:
+    """Only clean, executed passes qualify the native backend.
+
+    E148: ``wasSuccessful()`` stays True when an ``@expectedFailure`` test
+    fails, so an expected failure would have been a false green. Expected
+    failures, unexpected successes and skips are all non-success here.
+    """
+    return (result.wasSuccessful() and result.testsRun > 0 and not result.skipped
+            and not result.expectedFailures and not result.unexpectedSuccesses)
 
 
 def main() -> int:
@@ -21,7 +34,7 @@ def main() -> int:
     print(f"Native tokenizer version: {actual}")
     suite = unittest.defaultTestLoader.loadTestsFromName(NATIVE_SUITE)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    if not result.wasSuccessful() or result.skipped or result.testsRun == 0:
+    if not accepted(result):
         print("Native tokenizer acceptance failed or incomplete.", file=sys.stderr)
         return 1
     return 0
