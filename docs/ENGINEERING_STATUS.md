@@ -226,3 +226,5 @@ E143 restricts the explicit Ollama qualification transport; six new tests, 231 f
 E143 hosted evidence (cf889ef): 789 executed, 785 passed, four skipped on each OS; full 1,566 vs 1,560 exact base, identical 65 failure/error identities and 81 skips, run 50463214832.
 
 E144 is Claude-assigned review-only work: TOKEN_LIMIT is now an observed strict non-pass in matched technical comparisons (v3 comparison receipt, legacy v1 preserved); 21 focused comparator tests passed after two counter-proof failures on the previous code. The exact Ollama model-tag usage and existing LM Studio transport are documented. Hosted review/CI pending. See [E144](READINESS_E144.md). No new feature or merge.
+
+E146 (Claude) makes evidence-reference changes visible in the two-build register diff (schema v2, #49 finding); three new tests, no existing assertion changed.
