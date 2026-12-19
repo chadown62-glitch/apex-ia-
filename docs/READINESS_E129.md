@@ -17,7 +17,8 @@ Use the same plan and three-partition corpus JSON as the adapter preflight CLI.
 The existing reader bounds the corpus to 8 MiB and 100,000 rows. The caller
 must explicitly choose a character threshold from 1 to 64,000. The profile
 reports combined prompt and answer character lengths (Python string code
-points, not tokens), minimum/median/maximum, number strictly above threshold,
+points of the **raw** strings, before any normalization, and not tokens;
+for example `"  hello   world  "` counts 17, not 11), minimum/median/maximum, number strictly above threshold,
 counts of normalized distinct sources and licences, and distinct normalized
 answer values shared between partitions. Unicode normalization, whitespace
 normalization and case folding are used for distinct-label/answer counts.
@@ -26,7 +27,10 @@ No prompt, answer, group, source or licence label is included in the output.
 Corpus integrity checks require nonempty partitions, unique normalized prompts,
 no declared group crossing and exact plan-bound partition digests. Normalized
 answer reuse may be legitimate; it is a review signal only, not a semantic
-leakage verdict. Source and licence labels are not legally verified; real
+leakage verdict. The normalization is exact-match only: "Yes" and "YES" count
+as the same value, while "Yes" and "yes." do not, and paraphrases are never
+matched. `normalized_answer_values_shared_between_partitions` is therefore
+not a leakage measure (E150 clarification of the #50 review). Source and licence labels are not legally verified; real
 tokenizer lengths and held-out semantic quality need independent evaluation.
 
 Exit 0 means the profile was generated. Exit 2 means invalid or mismatched
