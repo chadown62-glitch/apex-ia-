@@ -230,3 +230,5 @@ E144 is Claude-assigned review-only work: TOKEN_LIMIT is now an observed strict 
 E145 (Claude) makes lexical relevance ignore a fixed French/English function-word list; six new tests, three defect-encoding assertions corrected, full discovery 1572 executed, OK, 81 skipped.
 
 E146 (Claude) makes evidence-reference changes visible in the two-build register diff (schema v2, #49 finding); three new tests, no existing assertion changed.
+
+E147 (Claude) fixes the shared-SQLite-connection race in the scheduler test fixture (root cause of the extra #36 CI error); no assertion changed; failing test loop 600/600 after the fix (old fixture: 4/300 InterfaceError, plus an interpreter crash).
