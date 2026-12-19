@@ -1,6 +1,6 @@
 # APEX engineering status
 
-**Last updated: 2026-12-19 · Latest candidate: E142 (stacked review branch)**
+**Last updated: 2026-12-19 · Latest candidate: E143 (stacked review branch)**
 
 APEX is a local enhancement platform for open-weight models, not a neural model.
 It separates model providers, quality evaluation, semantic memory, data preparation
@@ -13,7 +13,7 @@ and training research. The target is interchangeable local Qwen and GPT-OSS mode
 | Product direction | [Product vision](PRODUCT_VISION.md) · [50-feature roadmap](ROADMAP_50_PROPOSALS.md) |
 | Delivery criteria and target batch | [Delivery plan](DELIVERY_PLAN_50.md) |
 | Local-model smoke test | [Model qualification guide](LOCAL_MODEL_QUALIFICATION.md) |
-| Engineering evidence | [E142](READINESS_E142.md) · [E141](READINESS_E141.md) · [E140](READINESS_E140.md) · [E139](READINESS_E139.md) · [E138](READINESS_E138.md) · [E137](READINESS_E137.md) · [E136](READINESS_E136.md) · [E135](READINESS_E135.md) · [E134](READINESS_E134.md) · [E133](READINESS_E133.md) · [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
+| Engineering evidence | [E143](READINESS_E143.md) · [E142](READINESS_E142.md) · [E141](READINESS_E141.md) · [E140](READINESS_E140.md) · [E139](READINESS_E139.md) · [E138](READINESS_E138.md) · [E137](READINESS_E137.md) · [E136](READINESS_E136.md) · [E135](READINESS_E135.md) · [E134](READINESS_E134.md) · [E133](READINESS_E133.md) · [E132](READINESS_E132.md) · [E131](READINESS_E131.md) · [E130](READINESS_E130.md) · [E129](READINESS_E129.md) · [E128](READINESS_E128.md) · [E127](READINESS_E127.md) · [E126](READINESS_E126.md) · [E125](READINESS_E125.md) · [E124](READINESS_E124.md) · [E123](READINESS_E123.md) · [E122](READINESS_E122.md) · [E121](READINESS_E121.md) · [E120](READINESS_E120.md) · [E119](READINESS_E119.md) · [E117–E118](READINESS_E117_E118.md) · [E116](READINESS_E116.md) · [E115](READINESS_E115.md) · [E114](READINESS_E114.md) · [E111–E113](READINESS_E111_E113.md) · [E109–E110](READINESS_E109_E110.md) · [E106–E108](READINESS_E106_E108.md) · [E105](READINESS_E105.md) · [E102–E104](READINESS_E102_E104.md) |
 | Objective/quality engine research | [PR #34](https://github.com/chadown62-glitch/apex-ia-/pull/34) |
 | Previous research archives | [PR #33](https://github.com/chadown62-glitch/apex-ia-/pull/33) |
 
@@ -34,6 +34,10 @@ delivery. No newly fully qualified production feature is asserted by this status
 page. Code, passing unit tests and simulated integration are not equivalent to
 production qualification. The active candidate is [PR #36](https://github.com/chadown62-glitch/apex-ia-/pull/36);
 PR #34's four source/test files are now also carried into the candidate unchanged; its other documentation and PR remain separate. PR #33 remains separate. Main has not been changed by these lots.
+
+**E143 selected local evidence:** 231 executed, 224 passed, seven skipped (six SQLite, one actual Ollama). Six new qualification-only transport tests; existing generic model provider tests rerun. Hosted and physical target runtime pending.
+
+**E142 hosted evidence:** 783 executed, 779 passed, four skipped on each OS, full 1560 vs 1549 exact base, identical 65 failure/error identities. Run 50462878027.
 
 **E142 selected local evidence:** 192 executed, 186 passed, six SQLite skips. Eleven new tests; recorded reasoning budget, TOKEN_LIMIT and FAIL_FORMAT technical diagnostics with strict PASS, same-protocol paired comparison. Hosted and physical target pending.
 
@@ -164,6 +168,7 @@ PR #34's four source/test files are now also carried into the candidate unchange
 | E140 | Local model listing preflight and topology diagnostics | [E140](READINESS_E140.md) |
 | E141 | Cosine-gated hybrid relevance, versioned recall receipt | [E141](READINESS_E141.md) |
 | E142 | Recorded completion budget and strict technical stop/format diagnostics | [E142](READINESS_E142.md) |
+| E143 | Qualification-only local Ollama transport restriction | [E143](READINESS_E143.md) |
 
 ## Quality policy
 
@@ -215,3 +220,5 @@ E140 addresses Claude's PR #55 review; seven new tests, 56 focused tests passed.
 E141 addresses Claude's PR #57 finding; four new tests, 165 focused executed, 159 passed, six skipped.
 
 E142 addresses Claude's PR #53 review; eleven new tests, 192 focused executed, 186 passed, six skipped.
+
+E143 restricts the explicit Ollama qualification transport; six new tests, 231 focused executed, 224 passed, seven skipped.

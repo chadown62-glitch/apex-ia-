@@ -31,7 +31,7 @@ def main() -> int:
     url = f"http://127.0.0.1:{args.port}/v1" if args.backend == "lmstudio" else "http://127.0.0.1:11434"
     endpoint = ModelEndpoint(pool_id="local", runtime=args.backend, url=url,
                              served_model=args.model, max_context=args.context)
-    provider = get_default_provider(endpoint)
+    provider = get_default_provider(endpoint, local_qualification=True)
     observations: list[GenerationResult] = []
 
     def generate(prompt: str) -> TechnicalCompletion:

@@ -60,6 +60,7 @@ class TargetQualificationTests(unittest.TestCase):
         self.assertFalse(result["production_qualified"])
         self.assertFalse(result["training_authorized"])
         self.assertEqual(factory.call_args.args[0].url, "http://127.0.0.1:11434")
+        self.assertEqual(factory.call_args.kwargs, {"local_qualification": True})
         self.preflight_mock.assert_called_once_with("ollama", 1234, self.scope.model, 120)
         self.assertTrue(result["runtime_reachable"])
 
