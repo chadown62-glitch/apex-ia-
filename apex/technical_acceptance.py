@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from time import perf_counter
@@ -73,8 +74,35 @@ def _matches(case: Case, response: str) -> bool:
         return False
 
 
+@dataclass(frozen=True)
+class TechnicalCompletion:
+    model: str
+    text: str
+    finish_reason: str | None
+
+
+_STATUSES = ("PASS", "FAIL", "FAIL_FORMAT", "TOKEN_LIMIT", "INCOMPLETE",
+             "ERROR", "MODEL_MISMATCH", "NOT_RUN")
+_INTERRUPTS = frozenset({"ERROR", "MODEL_MISMATCH", "INCOMPLETE"})
+
+
+def _format_matches(case: Case, response: str) -> bool:
+    """Diagnostic only: one exact fence or one leading think wrapper, not arbitrary extraction."""
+    if not isinstance(response, str) or len(response) > 16000:
+        return False
+    stripped = response.strip()
+    fence = re.fullmatch(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n```", stripped, re.DOTALL)
+    if fence is not None:
+        return _matches(case, fence.group(1))
+    if stripped.startswith("<think>") and stripped.count("<think>") == stripped.count("</think>") == 1:
+        _, _, final = stripped.partition("</think>")
+        return _matches(case, final.strip())
+    return False
+
+
 def evaluate_technical_model(expected_model: str,
-                             generate: Callable[[str], tuple[str, str]]) -> dict:
+                             generate: Callable[[str], tuple[str, str] | TechnicalCompletion]) -> dict:
+    """Measure strict JSON results; caller-provided legacy pairs declare a stopped response."""
     if (not isinstance(expected_model, str) or not expected_model.strip()
             or len(expected_model) > 160 or not expected_model.isprintable()):
         raise ValueError("explicit printable model identity required")
@@ -86,15 +114,25 @@ def evaluate_technical_model(expected_model: str,
         else:
             started = perf_counter()
             try:
-                actual, response = generate(case.prompt)
+                completion = generate(case.prompt)
+                if isinstance(completion, TechnicalCompletion):
+                    actual, response, finish = completion.model, completion.text, completion.finish_reason
+                else:
+                    actual, response = completion
+                    finish = "stop"
                 if actual != expected_model:
                     status = "MODEL_MISMATCH"
+                elif finish == "length":
+                    status = "TOKEN_LIMIT"
+                elif finish != "stop":
+                    status = "INCOMPLETE"
                 else:
-                    status = "PASS" if _matches(case, response) else "FAIL"
+                    status = ("PASS" if _matches(case, response) else
+                              "FAIL_FORMAT" if _format_matches(case, response) else "FAIL")
             except Exception:
                 status = "ERROR"
             elapsed = round(perf_counter() - started, 6)
-            interrupted = status in {"MODEL_MISMATCH", "ERROR"}
+            interrupted = status in _INTERRUPTS
         rows.append({"id": case.id, "domain": case.domain, "status": status, "elapsed_s": elapsed})
     domains = {}
     for case in CASES:
@@ -103,11 +141,11 @@ def evaluate_technical_model(expected_model: str,
             domains[case.domain] = {
                 "total": len(subset),
                 **{status.lower(): sum(row["status"] == status for row in subset)
-                   for status in ("PASS", "FAIL", "ERROR", "MODEL_MISMATCH", "NOT_RUN")},
+                   for status in _STATUSES},
             }
     passed = sum(row["status"] == "PASS" for row in rows)
     return {
-        "schema": "apex.technical-acceptance.v1",
+        "schema": "apex.technical-acceptance.v2",
         "model": expected_model,
         "suite_sha256": suite_fingerprint(),
         "total": len(CASES),

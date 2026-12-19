@@ -131,7 +131,21 @@ class TargetQualificationTests(unittest.TestCase):
         result, _, _ = self.evaluate()
         self.assertEqual(self.provider.generate.call_count, 1)
         self.assertEqual(result["smoke"]["cases"][0]["status"], "ERROR")
+        self.assertEqual(result["smoke_termination_diagnostic"], "TOKEN_LIMIT")
         self.assertIsNone(result["technical"])
+
+    def test_explicit_budget_and_technical_length_diagnostic(self):
+        original = self.provider.generate.side_effect
+        self.provider.generate.side_effect = lambda req: (
+            GenerationResult("partial", self.scope.model, Measurement.unknown(), Measurement.unknown(),
+                             "length", 0.1) if req.prompt == TECHNICAL_CASES[0].prompt else original(req))
+        report, _, _ = self.evaluate(context=4096, max_tokens=1024)
+        self.assertEqual(report["settings"]["max_tokens"], 1024)
+        self.assertTrue(all(call.args[0].max_tokens == 1024 for call in self.provider.generate.call_args_list))
+        self.assertEqual(self.provider.generate.call_count, 20)
+        self.assertEqual(report["technical"]["cases"][0]["status"], "TOKEN_LIMIT")
+        self.assertEqual(report["technical"]["passed"], 15)
+        self.assertFalse(report["ready_for_manual_review"])
 
     def test_model_identity_mismatch_stops(self):
         self.provider.generate.side_effect = lambda req: GenerationResult(
@@ -174,7 +188,9 @@ class TargetQualificationTests(unittest.TestCase):
     def test_reject_invalid_settings_before_probe(self):
         with patch("apex.target_qualification.snapshot") as snap:
             for opts in ({"backend": "remote"}, {"backend": "ollama", "timeout": 301},
-                         {"backend": "lmstudio", "port": 0}, {"backend": "ollama", "gpu_index": True}):
+                         {"backend": "lmstudio", "port": 0}, {"backend": "ollama", "gpu_index": True},
+                         {"backend": "ollama", "max_tokens": 0},
+                         {"backend": "ollama", "context": 512, "max_tokens": 513}):
                 with self.subTest(opts=opts), self.assertRaises(ValueError):
                     qualify_target(self.scope, **opts)
             snap.assert_not_called()

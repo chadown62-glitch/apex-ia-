@@ -6,7 +6,7 @@ import json
 from dataclasses import replace
 from time import perf_counter
 
-from apex.technical_acceptance import evaluate_technical_model
+from apex.technical_acceptance import TechnicalCompletion, evaluate_technical_model
 
 
 def main() -> int:
@@ -16,11 +16,13 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=1234, help="LM Studio loopback port")
     parser.add_argument("--context", type=int, default=2048)
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--max-tokens", type=int, default=256)
     args = parser.parse_args()
     if (not args.model.strip() or len(args.model) > 160 or not args.model.isprintable()
             or not 512 <= args.context <= 131072 or not 1 <= args.timeout <= 300
+            or not 1 <= args.max_tokens <= min(args.context, 8192)
             or not 1 <= args.port <= 65535):
-        parser.error("model identity, context, timeout or port outside test bounds")
+        parser.error("model identity, context, timeout, token budget or port outside test bounds")
     from apex.config.schema import ModelEndpoint
     from apex.inference_metrics import summarize_inference
     from apex.models.model import GenerationRequest, GenerationResult
@@ -32,21 +34,20 @@ def main() -> int:
     provider = get_default_provider(endpoint)
     observations: list[GenerationResult] = []
 
-    def generate(prompt: str) -> tuple[str, str]:
+    def generate(prompt: str) -> TechnicalCompletion:
         started = perf_counter()
         result = provider.generate(GenerationRequest(
-            endpoint=endpoint, prompt=prompt, max_tokens=256,
+            endpoint=endpoint, prompt=prompt, max_tokens=args.max_tokens,
             temperature=0.0, timeout_s=args.timeout,
         ))
-        if result.finish_reason != "stop":
-            raise ValueError("provider did not return a normally stopped response")
-        observations.append(replace(result, elapsed_s=perf_counter() - started))
-        return result.model_used, result.text
+        if result.finish_reason == "stop" and result.model_used == args.model:
+            observations.append(replace(result, elapsed_s=perf_counter() - started))
+        return TechnicalCompletion(result.model_used, result.text, result.finish_reason)
 
     report = evaluate_technical_model(args.model, generate)
     report["backend"] = args.backend
     report["settings"] = {"context": args.context, "timeout": args.timeout,
-                          "max_tokens": 256, "temperature": 0.0}
+                          "max_tokens": args.max_tokens, "temperature": 0.0}
     report["measurements"] = summarize_inference(tuple(observations))
     print(json.dumps(report, indent=2))
     return 0 if report["all_passed"] else 1
