@@ -234,3 +234,5 @@ E146 (Claude) makes evidence-reference changes visible in the two-build register
 E147 (Claude) fixes the shared-SQLite-connection race in the scheduler test fixture (root cause of the extra #36 CI error); no assertion changed; failing test loop 600/600 after the fix (old fixture: 4/300 InterfaceError, plus an interpreter crash).
 
 E148 (Claude) closes the native tokenizer gate false-green on expected failures and records/enforces the qualified tokenizers backend version (receipt v2); real backend 0.23.3 passes the gate, 1.0.0 is refused.
+
+E149 (Claude) adds docs/OWNER_VALIDATION_CHECKLIST.md: the four owner-only target-PC steps (O3–O6) with exact commands, expected receipts and pass/fail/blocked criteria; docs only.
