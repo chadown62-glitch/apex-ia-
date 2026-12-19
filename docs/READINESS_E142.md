@@ -22,8 +22,15 @@ the report. Completed-only measurements retain their meaning.
 
 The technical receipt is v2; comparison supports legacy v1 with v1 only
 and v2 with v2 only, with identical backend, context, timeout, token budget
-and temperature. FAIL_FORMAT and FAIL are both measured strict failures;
-TOKEN_LIMIT, INCOMPLETE, errors, mismatch and NOT_RUN are incomparable.
+and temperature. FAIL_FORMAT and FAIL are both measured strict failures.
+E144 fixes the original E142 comparator: TOKEN_LIMIT is also an observed
+strict non-pass at identical recorded settings, rather than an incomparable
+status. PASS to TOKEN_LIMIT counts as a regression and the reverse as a gain;
+the exact transition is retained. The corrected comparison receipt is v3
+for v2 technical inputs; legacy v1 inputs retain the v1 comparison receipt.
+INCOMPLETE, errors, mismatch and NOT_RUN remain incomparable.
+An Ollama runtime that omits its completion reason yields INCOMPLETE,
+not a measured wrong answer or a normally stopped response.
 The original target smoke receipt is unchanged for existing consumers:
 incomplete smoke still blocks technical inference, with a separate bounded
 termination diagnostic. No automatic retries or other models are selected.

@@ -54,6 +54,7 @@ def get_default_provider(endpoint: ModelEndpoint, *, local_qualification: bool =
 
         from apex.models.lmstudio import LMStudioProvider
 
+        # LM Studio's existing LocalChatProbe already refuses proxies and redirects.
         return LMStudioProvider(endpoint, api_token=os.environ.get("APEX_LOCAL_MODEL_TOKEN"))
     from apex.models.ollama import OllamaProvider
 

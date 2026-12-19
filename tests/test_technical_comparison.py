@@ -113,15 +113,43 @@ class TechnicalComparisonTests(unittest.TestCase):
         compare_technical_reports(a, b)
         self.assertEqual((a, b), original)
 
-    def test_token_limit_incomparable_but_other_cases_measured(self):
+    def test_token_limit_observed_regression_with_matching_budget(self):
         a = report()
+        a["settings"]["max_tokens"] = 1024
+        limited = {CASES[i].prompt for i in (0, 1, 4)}
         b = evaluate_technical_model("fixture", lambda prompt:
             TechnicalCompletion("fixture", next(c.expected_json for c in CASES if c.prompt == prompt),
-                                "length" if prompt == CASES[0].prompt else "stop"))
+                                "length" if prompt in limited else "stop"))
         b.update(backend=a["backend"], settings=a["settings"])
         result = compare_technical_reports(a, b)
-        self.assertEqual(result["counts"]["incomparable"], 1)
-        self.assertEqual(result["counts"]["unchanged_pass"], 15)
+        self.assertEqual(result["counts"]["incomparable"], 0)
+        self.assertEqual(result["counts"]["regression"], 3)
+        self.assertEqual(result["counts"]["unchanged_pass"], 13)
+        self.assertEqual(result["domains"]["math"]["regression"], 2)
+        self.assertEqual(result["domains"]["logic"]["regression"], 1)
+        self.assertEqual(result["net_pass_delta"], -3)
+        self.assertTrue(result["complete_comparison"])
+        self.assertFalse(result["no_observed_case_regression"])
+        self.assertEqual(result["transitions"][0]["candidate"], "TOKEN_LIMIT")
+        reverse = compare_technical_reports(b, a)
+        self.assertEqual(reverse["counts"]["gain"], 3)
+        self.assertEqual(reverse["net_pass_delta"], 3)
+        self.assertEqual(compare_technical_reports(b, b)["counts"]["unchanged_fail"], 3)
+        self.assertEqual(result["schema"], "apex.technical-comparison.v3")
+
+    def test_token_limit_regression_remains_visible_with_later_unknowns(self):
+        a = report()
+        def generate(prompt):
+            if prompt == CASES[0].prompt:
+                return TechnicalCompletion("fixture", "partial", "length")
+            raise RuntimeError("fixture error")
+        b = evaluate_technical_model("fixture", generate)
+        b.update(backend=a["backend"], settings=a["settings"])
+        result = compare_technical_reports(a, b)
+        self.assertEqual(result["counts"]["regression"], 1)
+        self.assertEqual(result["counts"]["incomparable"], 15)
+        self.assertFalse(result["complete_comparison"])
+        self.assertFalse(result["no_observed_case_regression"])
         self.assertIsNone(result["net_pass_delta"])
 
     def test_format_failure_remains_strict_failure(self):
