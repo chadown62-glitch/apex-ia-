@@ -69,6 +69,11 @@ similarity threshold .5 and hybrid weight .6. These are preliminary settings,
 not tuned thresholds or independently held-out quality evidence. Exit 0 means
 a complete descriptive fixture report was produced, not that retrieval passed
 or that release is approved. Exit 2 means invalid/unavailable inputs.
+E141 gates hybrid admission on the vector threshold before lexical re-ranking.
+The nested recall receipt identifies the new ranking protocol. Synthetic
+orthogonal-vector fixtures now abstain for the unrelated query in vector and
+hybrid while the unchanged lexical baseline can still return a false hit.
+An actual BGE-M3 result may differ; no production relevance claim is made.
 The CLI emits a static loopback troubleshooting hint without exposing
 exception details; it does not claim that a connection failure was the cause.
 No download, installation, external host selection, training or persistent

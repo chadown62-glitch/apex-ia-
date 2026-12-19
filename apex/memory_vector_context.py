@@ -118,8 +118,9 @@ def select_vector_context(
     """Rank eligible verified records by cosine or bounded lexical/vector mix.
 
     vector_weight=1 is vector-only; lower positive weights permit lexical
-    overlap to contribute. Nonpositive/low cosine does not qualify as a vector
-    hit. Every eligible record must have exactly one current embedding and
+    overlap to re-rank vector hits only. Cosine must meet the threshold in
+    both modes; lexical overlap cannot admit a below-threshold record.
+    Every eligible record must have exactly one current embedding and
     embeddings for ineligible records are refused. No silent fallback when
     embeddings are incomplete or stale. Use select_context for lexical-only.
     """
@@ -154,9 +155,9 @@ def select_vector_context(
     ranked = []
     for item in eligible:
         cosine = min(1.0, max(-1.0, math.fsum(a*b for a, b in zip(q, vectors[item.record_id], strict=True))))
-        vector_score = cosine if cosine >= min_similarity else 0.0
+        if cosine < min_similarity:
+            continue
         lexical = len(query_terms & _tokens(item.content)) / len(query_terms) if query_terms else 0.0
-        score = vector_weight * vector_score + (1 - vector_weight) * lexical
-        if score > 0:
-            ranked.append((-score, item.record_id, item))
+        score = vector_weight * cosine + (1 - vector_weight) * lexical
+        ranked.append((-score, item.record_id, item))
     return _pack_context(tuple(item for _, _, item in sorted(ranked)), char_budget, max_items)

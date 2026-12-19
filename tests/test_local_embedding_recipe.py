@@ -133,6 +133,21 @@ class LocalEmbeddingRecipeTests(unittest.TestCase):
         rows = report["fixture_evaluation"]["modes"]["vector"]["cases"]
         self.assertEqual({row["case"] for row in rows}, {fixture.label for fixture in FIXTURES})
 
+    def test_unrelated_fixture_hybrid_abstains_when_vectors_below_threshold(self):
+        values = [[1., 0.] for _ in _inputs()]
+        cursor = 0
+        for fixture in FIXTURES:
+            if fixture.label == "unrelated-query":
+                for j in range(len(fixture.documents)):
+                    values[cursor + 1 + j] = [0., 1.]
+            cursor += 1 + len(fixture.documents)
+        report, _, _ = self.run_recipe([tags(), embeddings(embeddings=values), tags()])
+        modes = report["fixture_evaluation"]["modes"]
+        statuses = {name: next(row["status"] for row in result["cases"]
+                               if row["case"] == "unrelated-query")
+                    for name, result in modes.items()}
+        self.assertEqual(statuses, {"lexical": "FAIL", "vector": "PASS", "hybrid": "PASS"})
+
 
 class LocalEmbeddingCLITests(unittest.TestCase):
     def test_cli_no_confirmation(self):

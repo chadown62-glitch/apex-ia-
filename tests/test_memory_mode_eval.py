@@ -41,10 +41,22 @@ class MemoryModeTests(unittest.TestCase):
         self.assertEqual(result["modes"]["vector"]["recall_all_expected"], 1)
         self.assertFalse(result["production_qualified"])
 
-    def test_hybrid_preserves_lexical_case(self):
+    def test_hybrid_reports_true_lexical_regression_when_embedding_misses(self):
         result = evaluate([case(mode="regression")])
         self.assertEqual(result["paired"]["vector"]["counts"]["regression"], 1)
-        self.assertEqual(result["paired"]["hybrid"]["counts"]["unchanged_pass"], 1)
+        self.assertEqual(result["paired"]["hybrid"]["counts"]["regression"], 1)
+        self.assertEqual(result["schema"], "apex.memory-mode-eval.v2")
+        self.assertEqual(result["settings"]["hybrid_protocol"], "cosine-gated-rerank-v2")
+
+    def test_unrelated_function_word_overlap_is_labelled_gain(self):
+        query = "What is the battery voltage?"
+        row = record("The camera image width is 640 pixels.")
+        a = RecallCase(RecallExpectation("unrelated", frozenset(), frozenset({row.id})),
+                       (row,), (), "camera", query, NOW, batch([row], [(0., 1.)], query=query))
+        result = evaluate([a])
+        self.assertEqual(result["modes"]["lexical"]["counts"]["forbidden_retrieved"], 1)
+        self.assertEqual(result["modes"]["hybrid"]["counts"]["forbidden_retrieved"], 0)
+        self.assertEqual(result["paired"]["hybrid"]["counts"]["gain"], 1)
 
     def test_equal_totals_do_not_hide_regression(self):
         result = evaluate([case("gain"), case("loss", mode="regression")])
