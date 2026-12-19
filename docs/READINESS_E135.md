@@ -20,9 +20,11 @@ stale vectors are rejected. No vectors for ineligible records are accepted.
 
 - Vector-only mode: vector_weight=1; positive cosine similarity must meet the
   configured threshold (default 0.5).
-- Hybrid mode: 0 < vector_weight < 1 combines thresholded cosine and the
-  fraction of query terms overlapping the record. A lexical match can contribute
-  even if vector similarity falls below the threshold.
+- Hybrid mode: 0 < vector_weight < 1 re-ranks only records meeting the
+  same cosine threshold as vector-only mode, using cosine and the fraction
+  of query terms overlapping the record. This is the E141 correction:
+  the original E135 weighted sum could admit a below-threshold record
+  solely through function-word overlap.
 - Ties are deterministic by record ID. The existing whole-record character
   budget includes evidence/source/ID fields; no content is truncated.
 - Vector dimensions 1–2048, at most 2,000,000 total coordinates per batch;

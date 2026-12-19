@@ -36,9 +36,34 @@ class MemoryVectorTests(unittest.TestCase):
 
     def test_hybrid_lexical_contribution(self):
         a, b = record("résolution capteur"), record("dimensions image")
-        embeddings = batch([a, b], [(0., 1.), (1., 0.)])
+        embeddings = batch([a, b], [(3., 4.), (1., 0.)])
         self.assertEqual(select([a, b], embeddings, max_items=1).items[0].record_id, b.id)
         self.assertEqual(select([a, b], embeddings, vector_weight=.2, max_items=1).items[0].record_id, a.id)
+
+    def test_function_word_overlap_cannot_admit_below_threshold_record(self):
+        examples = (
+            ("What is the battery voltage?", "The camera image width is 640 pixels."),
+            ("Quelle est la tension de la batterie ?", "La taille de l'image est 640 pixels."),
+        )
+        for query, text in examples:
+            row = record(text)
+            self.assertEqual(select_context((row,), (), domain="camera", query=query, now=NOW).status,
+                             "CANDIDATES")  # Legacy lexical mode is unchanged.
+            for vector in ((0., 1.), (-1., 0.), (1., 4.)):
+                for weight in (.1, .6, .9, 1.):
+                    with self.subTest(query=query, vector=vector, weight=weight):
+                        result = select([row], batch([row], [vector], query=query),
+                                        query=query, vector_weight=weight)
+                        self.assertEqual(result.status, "ABSTAIN")
+
+    def test_both_modes_apply_caller_threshold_before_rank(self):
+        row = record("résolution capteur")
+        vectors = batch([row], [(3., 4.)])
+        for weight in (1., .6):
+            self.assertEqual(select([row], vectors, vector_weight=weight,
+                                    min_similarity=.59).status, "CANDIDATES")
+            self.assertEqual(select([row], vectors, vector_weight=weight,
+                                    min_similarity=.61).status, "ABSTAIN")
 
     def test_verified_only_and_domain(self):
         a = record()

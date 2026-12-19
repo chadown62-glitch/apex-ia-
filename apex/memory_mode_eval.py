@@ -112,10 +112,11 @@ def compare_memory_modes(cases: tuple[RecallCase, ...], *, embedding_model: str,
         diagnostics.append({"case": case_id, "vector_input": "DECLARED_VALID"})
     results = {name: evaluate_recall(expectations, selected) for name, selected in modes.items()}
     return {
-        "schema": "apex.memory-mode-eval.v1",
+        "schema": "apex.memory-mode-eval.v2",
         "embedding_model": embedding_model,
         "embedding_revision_sha256": embedding_revision_sha256,
         "settings": {"min_similarity": min_similarity, "hybrid_weight": hybrid_weight,
+                     "hybrid_protocol": "cosine-gated-rerank-v2",
                      "char_budget": char_budget, "max_items": max_items},
         "cases_total": len(cases),
         "modes": results,
