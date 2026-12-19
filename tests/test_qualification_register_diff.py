@@ -98,6 +98,38 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(row["before_evidence_ref"], "fixture-ref")
         self.assertEqual(row["after_evidence_ref"], "new-ref")
 
+    def test_reviewed_pass_with_changed_evidence_is_visible(self):
+        # E146 (#49 finding): same status, different evidence must surface in the summary.
+        before, after = pairs()
+        after["entries"][0]["evidence_ref"] = "a-completely-different-run"
+        result = compare_registers(before, after)
+        row = next(r for r in result["transitions"] if r["proposal"] == "APEX-RD-008")
+        self.assertEqual(row["category"], "unchanged")
+        self.assertTrue(row["evidence_ref_changed"])
+        self.assertEqual(result["counts"]["unchanged"], 50)
+        self.assertEqual(result["unchanged_status_evidence_changed"], 1)
+        self.assertEqual(result["reviewed_pass_evidence_changed"], 1)
+        self.assertEqual(result["schema"], "apex.qualification-register-diff.v2")
+        self.assertFalse(result["release_authorized"])
+
+    def test_identical_evidence_not_flagged(self):
+        result = compare_registers(*pairs())
+        self.assertFalse(any(row["evidence_ref_changed"] for row in result["transitions"]))
+        self.assertEqual(result["unchanged_status_evidence_changed"], 0)
+        self.assertEqual(result["reviewed_pass_evidence_changed"], 0)
+
+    def test_status_change_counted_once_not_as_evidence_change(self):
+        # A loss already shows in its own category; the evidence counters only
+        # describe rows whose declared status is unchanged.
+        before, after = pairs()
+        after["entries"].pop(0)
+        result = compare_registers(before, after)
+        row = next(r for r in result["transitions"] if r["proposal"] == "APEX-RD-008")
+        self.assertTrue(row["evidence_ref_changed"])
+        self.assertEqual(result["counts"]["declared_reviewed_pass_lost"], 1)
+        self.assertEqual(result["unchanged_status_evidence_changed"], 0)
+        self.assertEqual(result["reviewed_pass_evidence_changed"], 0)
+
     def test_empty_and_deterministic(self):
         before, after = pairs()
         before["entries"] = []

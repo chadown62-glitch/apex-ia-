@@ -18,10 +18,23 @@ build IDs. It returns a deterministic report for all 50 proposals with both
 declared statuses, both evidence references, first-batch membership and a
 transition category:
 
-- unchanged (status unchanged; references may differ)
+- unchanged (status unchanged; references may differ, see below)
 - declared_reviewed_pass_lost
 - declared_reviewed_pass_gained
 - other_status_change
+
+Since E146 (schema `apex.qualification-register-diff.v2`), each row carries
+`evidence_ref_changed`. The summary counts `unchanged_status_evidence_changed`
+(any unchanged status whose reference differs) and
+`reviewed_pass_evidence_changed` (a reviewed real pass now backed by a
+different reference), so a pass re-backed by other evidence is visible
+without scanning all 50 rows. These counters only describe rows whose status
+is unchanged; status changes are already shown by their own category.
+
+Losing an *unreviewed* real pass (to `real_fail`, `not_run` or `simulated`)
+is reported as `other_status_change`. That is intentional: only reviewed
+passes count as declared qualification. Inspect `transitions` if unreviewed
+results matter for a decision.
 
 A separate flag counts newly declared real failures, and the report counts
 first-batch reviewed-pass losses. A missing observation is not_run. A reviewed

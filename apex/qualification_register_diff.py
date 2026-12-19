@@ -34,6 +34,9 @@ def compare_registers(before_data: dict, after_data: dict) -> dict:
         else:
             category = "other_status_change"
         counts[category] += 1
+        # E146: the same declared status backed by a different reference is
+        # still "unchanged" by status, but must not be silent.
+        evidence_changed = old["evidence_ref"] != new["evidence_ref"]
         transitions.append({
             "proposal": old["proposal"],
             "first_batch": old["first_batch"],
@@ -42,10 +45,11 @@ def compare_registers(before_data: dict, after_data: dict) -> dict:
             "before_evidence_ref": old["evidence_ref"],
             "after_evidence_ref": new["evidence_ref"],
             "category": category,
+            "evidence_ref_changed": evidence_changed,
             "new_declared_failure": latter == "real_fail" and former != "real_fail",
         })
     return {
-        "schema": "apex.qualification-register-diff.v1",
+        "schema": "apex.qualification-register-diff.v2",
         "before_scope": a,
         "after_scope": b,
         "target_total": before["target_total"],
@@ -59,6 +63,13 @@ def compare_registers(before_data: dict, after_data: dict) -> dict:
             for row in transitions
         ),
         "new_declared_failures": sum(row["new_declared_failure"] for row in transitions),
+        "unchanged_status_evidence_changed": sum(
+            row["category"] == "unchanged" and row["evidence_ref_changed"] for row in transitions
+        ),
+        "reviewed_pass_evidence_changed": sum(
+            row["category"] == "unchanged" and row["before"] == "reviewed_real_pass"
+            and row["evidence_ref_changed"] for row in transitions
+        ),
         "transitions": transitions,
         "production_qualified": False,
         "release_authorized": False,
