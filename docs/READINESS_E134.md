@@ -10,6 +10,14 @@ simpler; it is not release acceptance of the 50 proposed functions.
 
 ## Usage (from repository root, on the actual target PC)
 
+Run the recipe and selected model service in the same Windows or WSL2
+environment. Windows-hosted services are not normally accessible from WSL2
+through loopback under default NAT; optional compatible mirrored networking
+must already be configured for a cross-environment loopback route. See
+[WSL networking documentation](https://learn.microsoft.com/en-us/windows/wsl/networking)
+and the topology table in [E137](READINESS_E137.md). APEX does not change
+network or firewall settings. Do not expose a service to the LAN.
+
 Start the selected local runtime with the intended model already installed.
 Choose the actual build, environment, exact model identifier, and (if
 applicable) the selected NVIDIA GPU index. Example command templates:
@@ -20,13 +28,25 @@ python -m scripts.qualify_target_pc --build COMMIT_ID --environment PC_LABEL --m
 ```
 
 Omit the GPU index for a CPU-only or non-NVIDIA run. The GPU query is opt-in
-and uses the existing fixed NVIDIA inventory command. Context is a declared
+and uses the existing fixed NVIDIA inventory command. In WSL check whether
+`command -v nvidia-smi` resolves; missing PATH visibility (including the usual
+WSL-provided binary location) leaves the selected GPU readings unknown.
+Context is a declared
 limit, not proof that the server applies it. Timeouts are per call (1–300
 seconds); at most 20 fixed public prompts are sent sequentially. The endpoint
 configuration is limited to loopback; no model download, install, training or
 output execution is implemented. An installed model may be loaded by its
 runtime when inference is requested. No other model is selected by this
 recipe.
+
+E140 adds a single bounded local model-listing preflight before inference.
+Its short socket timeout is at most two seconds. A failed preflight yields
+`NOT_RUN` for both suites, with a separate status distinguishing an unavailable
+listener, HTTP error, invalid listing, absent model or unconfirmed identity.
+No inventory or exception text is returned. A successful listing is not
+proof that inference, the declared model weights or the hardware will pass.
+The four smoke calls may take up to four per-call timeouts in addition to
+provider listing checks and inventory overhead.
 
 The JSON output contains separate smoke and technical reports, before and
 after inventory, selected RAM/VRAM availability and a manual-review flag.

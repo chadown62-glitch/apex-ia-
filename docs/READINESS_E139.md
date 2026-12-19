@@ -14,8 +14,8 @@ record repr; the caller must still treat the returned shared text as data,
 not log or send it elsewhere. The method does not invoke Ollama or another
 model, collect own memory, transmit data, persist vectors, or grant access.
 
-The character budget counts query text, query digest, record IDs, record
-digests and complete input text (not serialized byte size). Item and
+The character budget and `used_chars` count query text, query digest, record IDs, record
+digests and complete input text (not serialized byte size or pure content length). Item and
 repository bounds also apply. A budget violation or ambiguous snapshot yields
 no record inputs, never a partial batch. An empty eligible set abstains.
 The later E138 selection re-reads current authorized roots and validates the
@@ -29,7 +29,11 @@ attestation of model identity. No defaults or permissions changed.
   stable complete digests, eligibility, no partial input, authorization,
   read-only behavior, and preparation-to-selection with stale-content refusal.
 - Focused local regression 107 executed, 101 passed, six existing SQLite
-  tests skipped (SQLAlchemy absent). Hosted E139 and actual runtime pending.
+  tests skipped (SQLAlchemy absent). Exact hosted E139 dbaaba2: 761 executed,
+  757 passed, four skipped on each OS, full 1,538 vs 1,530 exact base with
+  identical 65 failure/error identities. Run 50321834910. Claude independently
+  passed all 47 vector/shared-service/SQLite tests without skips on this head.
+  Actual runtime pending; no blocking peer finding.
 - E138 exact head 588a480: hosted readiness 753 executed, 749 passed, four
   skipped per OS. Full 1,530 vs 1,519 base; identical 65 failures/errors and
   81 skips. Run 50320938552. E137 review correction at 226c538: Claude
