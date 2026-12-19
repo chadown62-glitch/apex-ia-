@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from apex.memory.model import MemoryRecord, MemoryRelation
-from apex.memory_context import select_context
+from apex.memory_context import LEXICAL_PROTOCOL, select_context
 from apex.memory_recall_eval import RecallExpectation, evaluate_recall
 from apex.memory_vector_context import EmbeddingBatch, select_vector_context
 from apex.memory_vector_context import _digest
@@ -112,11 +112,12 @@ def compare_memory_modes(cases: tuple[RecallCase, ...], *, embedding_model: str,
         diagnostics.append({"case": case_id, "vector_input": "DECLARED_VALID"})
     results = {name: evaluate_recall(expectations, selected) for name, selected in modes.items()}
     return {
-        "schema": "apex.memory-mode-eval.v2",
+        "schema": "apex.memory-mode-eval.v3",
         "embedding_model": embedding_model,
         "embedding_revision_sha256": embedding_revision_sha256,
         "settings": {"min_similarity": min_similarity, "hybrid_weight": hybrid_weight,
                      "hybrid_protocol": "cosine-gated-rerank-v2",
+                     "lexical_protocol": LEXICAL_PROTOCOL,
                      "char_budget": char_budget, "max_items": max_items},
         "cases_total": len(cases),
         "modes": results,

@@ -146,7 +146,8 @@ class LocalEmbeddingRecipeTests(unittest.TestCase):
         statuses = {name: next(row["status"] for row in result["cases"]
                                if row["case"] == "unrelated-query")
                     for name, result in modes.items()}
-        self.assertEqual(statuses, {"lexical": "FAIL", "vector": "PASS", "hybrid": "PASS"})
+        # E145: the lexical baseline also abstains on function-word-only overlap.
+        self.assertEqual(statuses, {"lexical": "PASS", "vector": "PASS", "hybrid": "PASS"})
 
 
 class LocalEmbeddingCLITests(unittest.TestCase):

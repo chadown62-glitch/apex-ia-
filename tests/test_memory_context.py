@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from apex.memory.model import MemoryKind, MemoryRecord, MemoryRelation, RelationType, VerificationStatus
-from apex.memory_context import _propagate_contradictions, select_context
+from apex.memory_context import LEXICAL_PROTOCOL, STOPWORDS, _propagate_contradictions, select_context
 
 
 NOW = datetime(2026, 12, 18, tzinfo=timezone.utc)
@@ -140,6 +140,55 @@ class TestMemoryContext(unittest.TestCase):
     def test_no_match(self):
         self.assertEqual(select([record()], query="éléphant").status, "ABSTAIN")
 
+
+
+class TestLexicalStopwords(unittest.TestCase):
+    """E145: sharing only function words with the query is not relevance."""
+
+    def select(self, *texts, query):
+        rows = tuple(record(text) for text in texts)
+        return select_context(rows, (), domain="camera", query=query, now=NOW)
+
+    def test_function_word_only_overlap_abstains(self):
+        for query, text in (
+            ("quelle est la résolution du capteur", "la recette de la tarte aux pommes"),
+            ("quelle est la résolution du capteur", "du pain"),
+            ("quelle est la résolution du capteur", "est"),
+            ("What is the battery voltage?", "The camera image width is 640 pixels."),
+            ("l'image du capteur", "l'eau de la mer"),
+        ):
+            with self.subTest(query=query, text=text):
+                result = self.select(text, query=query)
+                self.assertEqual(result.status, "ABSTAIN")
+                self.assertEqual(result.items, ())
+
+    def test_content_word_overlap_still_selected(self):
+        result = self.select("Le capteur possède une résolution de 640 pixels",
+                             query="quelle est la résolution du capteur")
+        self.assertEqual(result.status, "CANDIDATES")
+        self.assertEqual(len(result.items), 1)
+
+    def test_elided_content_word_still_matches(self):
+        result = self.select("L'IMAGE mesure 640 pixels", query="taille de l'image")
+        self.assertEqual(result.status, "CANDIDATES")
+
+    def test_ranking_counts_content_words_only(self):
+        # Many shared function words must not outrank one shared content word.
+        noisy = "le la les de du des et est une un que qui pour dans sur avec"
+        relevant = "capteur"
+        result = self.select(noisy, relevant,
+                             query="le la les de du des et est une un que qui pour dans sur avec capteur")
+        self.assertEqual([item.content for item in result.items], [relevant])
+
+    def test_stopword_only_query_abstains(self):
+        self.assertEqual(self.select("le capteur est là", query="le la les de").status, "ABSTAIN")
+
+    def test_stopword_list_is_normalized_and_versioned(self):
+        import unicodedata
+        self.assertTrue(all(word == unicodedata.normalize("NFC", word).casefold() for word in STOPWORDS))
+        self.assertNotIn("capteur", STOPWORDS)
+        self.assertNotIn("image", STOPWORDS)
+        self.assertEqual(LEXICAL_PROTOCOL, "stopword-filtered-v1")
 
 if __name__ == "__main__":
     unittest.main()
